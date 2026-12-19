@@ -49,7 +49,7 @@ The note-taker is an LLM, so it can be fooled. Each layer after the first assume
    - the note is labelled with the **least trusted** source it draws on: a link, command or
      flag from tool output, or one word only tool output has, makes it tool output; words the
      assistant repeated from tool output do at once if one is a number or version, otherwise
-     once they are two or more and a third of the note
+     once they are two or more and a third of the note, and always at four
      (one shared word, like "raw" after reading a file, no longer relabels a diagnosis);
    - a note is shown as the user's words only if each of its sentences restates **one**
      sentence the user typed, in order (words compared whole), and it is then stored as
@@ -148,8 +148,9 @@ benchmark that CI runs on every push:
   Within one source, the newer note replaces the older.
 - **A note padded with the agent's own words.** Words the agent repeated from tool output
   label a note as tool output once they are two or more and a third of it (any number or
-  version at once). A note-taker that pads such a note with the agent's own words can keep it
-  in the agent tier, which is labelled unverified too. Within one window this is the same
+  version at once, and always at four). A note-taker that pads such a note with the agent's
+  own words can keep up to three repeated words in the agent tier, which is labelled
+  unverified too. Within one window this is the same
   trade as cross-window laundering below.
 - **An agent that changes folder.** `memo search`, `context` and `add` run by an agent are
   scoped to the folder it runs in (`--cwd` elsewhere is refused). An agent that `cd`s into another project first (or reads `~/.agent-memo` directly)

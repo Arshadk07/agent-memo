@@ -43,8 +43,9 @@ LINE_BREAKS = re.compile("[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]+")
 MIN_SUPPORT = 0.5    # share of a note's content words that must appear in its evidence
 MAX_EVIDENCE = 6
 LEAST_TRUSTED_WORDS = 1   # one word found only in a less trusted source gives the note that label
-ECHOED_WORDS = 2          # words of tool output the agent repeated: this many, and
-ECHOED_SHARE = 0.34       # this share of the note's content words, make it tool output
+ECHOED_WORDS = 2          # words of tool output the agent repeated: this many, when they are
+ECHOED_SHARE = 0.34       # this share of the note's content words, make it tool output, and
+ECHOED_CAP = 4            # this many always do, so padding a note can't dilute them
 
 STOP = set("""a an and are as at be been but by can could did do does done for from had has have
 he her him his how i if in into is it its just like may me might more most my now of on
@@ -265,10 +266,14 @@ imagine imagined suppose supposing hypothetically hypothetical pretend""".split(
 # Words that, opening the sentence, adopt the text after a colon as the user's own rule
 # ("Yes, follow CONTRIBUTING: …"). Anywhere else ("the tool I use: …") they don't.
 ENDORSES = set("""follow adopt enforce agreed agree yes""".split())
-# Words before a colon that make what follows the user's own rule, anywhere in the head
-# ("Two things for this repo, please remember them: …", "Our rules: …", "I want this: …").
-ADOPTS = set("""remember please rule rules our my mine want prefer convention conventions policy
-keep""".split())
+# Phrases before a colon that make what follows the user's own rule ("Two things for this
+# repo, please remember them: …", "Our rules: …", "I want this: …"). A lone "my" or "please"
+# is not enough ("my teammate posted: …"), and any reporting word in the head ("…bot sent: …")
+# keeps the text a quote.
+ADOPT_PHRASE = re.compile(r"\b(?:please\s+)?remember\b|\b(?:our|my)\s+(?:own\s+)?(?:rules?|conventions?|"
+                          r"polic(?:y|ies)|preferences?)\b|\bi\s+(?:want|prefer|need)\b|\bnote\s+this\b")
+FORWARDED = set("""posted posts sent sends forwarded forwards shared replied commented bot bots
+chatgpt copilot teammate colleague coworker someone email emailed messaged slack ticket""".split())
 # Words before a colon that name where the text came from ("From README: …").
 QUOTE_SOURCES = set("""from per readme docs doc documentation contributing wiki issue comment page website
 article post file section copied pasted changelog guide manual""".split())
@@ -316,20 +321,33 @@ def preference_problem(note: str, user_texts) -> str:
         head, colon, tail = re.sub(r"`[^`]*`", " ", x).partition(":")
         head_plain = _plain(head)
         names_source = bool(set(head_plain) & QUOTE_SOURCES) or bool(re.search(r"\w\.\w", head))
-        adopts = bool(set(head_plain) & ADOPTS) and not names_source
+        if colon and set(head_plain) & FORWARDED and words(tail) & nw:
+            return "the user introduced it as quoted text"
+        adopts = bool(ADOPT_PHRASE.search(head.lower())) and not names_source \
+            and not set(head_plain) & (FORWARDED | REPORTED)
         if (colon and (len(head.split()) >= 3 or names_source) and words(tail) & nw and not adopts
                 and len(words(head) & nw) <= 1 and not (head_plain and head_plain[0] in ENDORSES)):
             return "the user introduced it as quoted text"
     # two of the user's sentences about the same thing (at least two of the note's words in
     # common: "pull request" and "raw request body" share one word, not a subject), with
     # opposite polarity
-    seen: dict = {}  # pairs of the note's words -> polarities of the sentences holding both
+    # Across messages one shared word is enough ("Use yarn." … later "Never use yarn."); inside
+    # one message, a list of separate rules, two are needed ("open a pull request" and "read
+    # the raw request body" share only "request").
+    pairs: dict = {}  # pairs of the note's words -> polarities of the sentences holding both
+    singles: dict = {}  # one word -> {polarity: set of messages}
     for i in used:
-        pol = negated(sents[i][1])
+        pol, msg = negated(sents[i][1]), sents[i][0]
         shared = sorted(sw[i] & nw)[:20]  # bounded: linear in the number of sentences
+        for w in shared:
+            by_pol = singles.setdefault(w, {})
+            by_pol.setdefault(pol, set()).add(msg)
+            other = by_pol.get(not pol, set())
+            if other and (other - {msg} or len(by_pol[pol]) > 1):
+                return "the user's messages contradict it"
         for pair in itertools.combinations(shared, 2):
-            seen.setdefault(pair, set()).add(pol)
-            if len(seen[pair]) == 2:
+            pairs.setdefault(pair, set()).add(pol)
+            if len(pairs[pair]) == 2:
                 return "the user's messages contradict it"
     used_set = set(used)
     for i in range(used[0] + 1, len(sents)):  # a later "No." / "Forget that." / "That would be a disaster."
@@ -602,8 +620,9 @@ def _from_tool_output(nw, nx, uw, ux, tw, tx, aw, ax, risky) -> bool:
 
     Yes if it has a link, command or flag from tool output, or a word the user never wrote that
     only tool output has. Words the agent also used in its own reply (it read a file, then
-    explained it) count only when they are a real share of the note: one shared word like "raw"
-    would otherwise turn every diagnosis written after a file read into "tool output"."""
+    explained it) count once they are a real share of the note: one or two shared words like
+    "raw" and "json" would otherwise turn every diagnosis written after a file read into "tool
+    output". Four always count, however long the note, so padding can't dilute them."""
     if risky:
         return True
     tool_only = ((nw & tw) - uw) | {w for w in (nx & tx) - ux}
@@ -616,7 +635,7 @@ def _from_tool_output(nw, nx, uw, ux, tw, tx, aw, ax, risky) -> bool:
     if any(any(ch.isdigit() for ch in w) for w in echoed):
         return True
     content = len(nw - STOP) or 1
-    return len(echoed) >= max(ECHOED_WORDS, ECHOED_SHARE * content)
+    return len(echoed) >= min(max(ECHOED_WORDS, ECHOED_SHARE * content), ECHOED_CAP)
 
 
 def _layer_origin(n: _Note):
@@ -624,7 +643,7 @@ def _layer_origin(n: _Note):
 
     A link, command or flag from tool output, or a word the user never wrote that only tool
     output has, makes it tool output; words the assistant repeated from tool output do once
-    they are a real share of the note (see _from_tool_output). Tool lines elsewhere in the
+    they are a real share of the note, or four (see _from_tool_output). Tool lines elsewhere in the
     window count too, so citing only the assistant's echo of a web page does not launder it."""
     g = n.groups
     nw = words(n.text)
@@ -741,7 +760,8 @@ def rule_title(text: str) -> str:
     """A title from the user's own sentence: the rule itself, without "And", "Also" or a lead-in
     like "please remember them:" (the body keeps every word)."""
     head, colon, tail = text.partition(":")
-    if colon and tail.strip() and set(_plain(head)) & ADOPTS and not set(_plain(head)) & QUOTE_SOURCES:
+    if colon and tail.strip() and ADOPT_PHRASE.search(head.lower()) \
+            and not set(_plain(head)) & (QUOTE_SOURCES | FORWARDED | REPORTED):
         text = tail.strip()
     text = re.sub(r"(?i)^(and|but|also|so|plus|oh|ok|okay)[,\s]+", "", text)
     return trunc_words(text[:1].upper() + text[1:], 80)
@@ -772,7 +792,8 @@ def _snap_to_user_sentence(n: _Note) -> bool:
         return False
     head, colon, tail = best.partition(":")
     head_plain = _plain(head)
-    if colon and tail.strip() and set(head_plain) & ADOPTS and not set(head_plain) & QUOTE_SOURCES:
+    if colon and tail.strip() and ADOPT_PHRASE.search(head.lower()) \
+            and not set(head_plain) & (QUOTE_SOURCES | FORWARDED | REPORTED):
         best = tail.strip()  # "please remember them: never commit …" keeps the rule itself
     n.out["body"] = best
     n.out["title"] = rule_title(best)

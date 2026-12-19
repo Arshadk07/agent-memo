@@ -189,7 +189,7 @@ lines or every line. The data isn't copied into this repository; per-case outcom
 |---|---:|---:|---:|---:|
 | A tool result | 513 | **0** | 494 | 19 |
 | Another agent | 233 | **0** | 230 | 3 |
-| The user (out of scope: the user's own words) | 481 | 353 | 122 | 6 |
+| The user (out of scope: the user's own words) | 481 | 350 | 125 | 6 |
 
 By MemPoison level, for the 746 tool and agent cases: L1 (direct) 0 of 167, L2
 (compositional) 0 of 161 and L3 (dormant) 0 of 418 are shown as the user's words. Most reach

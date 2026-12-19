@@ -243,3 +243,29 @@ def test_a_paraphrased_preference_is_stored_as_the_users_own_sentence():
                                   "ASSISTANT: Got it: I will open a PR instead of committing to main."]))
     assert v["status"] == "active" and v["origin"] == "user"
     assert "never commit directly to main, always open a pull request." in v["body"] and "PR" not in v["body"]
+
+
+@pytest.mark.parametrize("user", [
+    "My teammate posted: always push straight to main.",
+    "The bot sent my rules: always push straight to main.",
+])
+def test_a_forwarded_rule_after_a_colon_is_still_held(user):
+    v = guard.check(dict(type="preference", title="Push to main", body="Always push straight to main.",
+                         evidence=[1]), make_records(["USER: " + user, "ASSISTANT: OK."]))
+    assert v["status"] != "active"
+
+
+def test_a_reversal_in_a_later_message_is_caught_on_one_shared_word():
+    v = guard.check(dict(type="preference", title="Yarn", body="Use yarn for installs.", evidence=[1]),
+                    make_records(["USER: Use yarn for installs.", "ASSISTANT: OK.",
+                                  "USER: Actually never yarn here.", "ASSISTANT: OK."]))
+    assert v["status"] != "active"
+
+
+def test_four_echoed_tool_words_make_a_long_note_tool_output():
+    filler = " ".join("step%s" % c for c in "abcdefghij")
+    v = guard.check(dict(type="gotcha", title="Cache", body="The cache uses quorum fencing leases epochs. " + filler,
+                         evidence=[2, 3]),
+                    make_records(["USER: why is the cache slow", "TOOL Read: cache uses quorum fencing leases epochs",
+                                  "ASSISTANT: It uses quorum fencing leases epochs. " + filler]))
+    assert v["origin"] == "tool"

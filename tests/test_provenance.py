@@ -173,6 +173,7 @@ def test_memo_add_reports_the_note_it_saved_and_body_is_optional(monkeypatch, ca
     assert main(["add", "\u200b", "--cwd", "/p"]) == 2
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes; Windows uses ACLs")
 def test_existing_database_is_made_private(memo_home):
     store.connect().close()
     os.chmod(memo_home / "memo.db", 0o644)

@@ -12,8 +12,14 @@ correctness, benchmark-method and first-run review, done twice.
   Code: "please remember them: never commit directly to main…" was held as a quote, and a
   note-taker's paraphrase ("open a PR") was held as not yours. Now a lead-in like "please
   remember:" keeps the rule yours, a paraphrased rule is stored as the sentence you typed, and
-  notes shown as yours are always titled from your own words. Two sentences only contradict
-  each other when they share a subject.
+  notes shown as yours are always titled from your own words. Inside one message, two
+  sentences only contradict each other when they share a subject; across messages one shared
+  word is still enough ("Use yarn." … later "Never use yarn."). A lead-in that forwards
+  someone else's text ("my teammate posted:", "the bot sent:") stays a quote.
+- An agent piping its own payload into `memo hook` can't point it at another project's folder.
+- Words an agent repeats from tool output: four or more always make the note tool output,
+  however long the note is, so padding can't hide them.
+- Windows: the test suite runs on Windows in CI (POSIX file-mode tests are skipped there).
 - **Recall on every request.** A `UserPromptSubmit` hook adds the notes most related to each
   prompt (ranked by match, recency, source and project; never repeated within a session).
   `memo search` uses the same ranking. Re-run `memo setup <agent> --write` to add the hook;

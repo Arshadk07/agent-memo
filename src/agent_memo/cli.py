@@ -372,7 +372,7 @@ def cmd_hook(a):
             payload = {}
         sid = payload.get("session_id")
         transcript = payload.get("transcript_path")
-        cwd = payload.get("cwd") or os.getcwd()
+        cwd = hook_cwd(payload.get("cwd"))
         if ev == "UserPromptSubmit":
             ctx = prompt_context(payload.get("prompt") or "", cwd, sid or "")
             if ctx:
@@ -395,6 +395,22 @@ def cmd_hook(a):
         except Exception:  # noqa: BLE001  (MEMO_HOME unwritable or full)
             pass
     return 0
+
+
+def hook_cwd(given) -> str:
+    """The folder a hook works in. The harness runs hooks in the session's folder and sends the
+    same folder in the payload; an agent piping its own payload into `memo hook` must not use it
+    to read another project's notes, so a payload folder unrelated to the real one is ignored."""
+    here = os.path.realpath(os.getcwd())
+    if not given or not isinstance(given, str) or not os.path.isabs(given):
+        return here
+    there = os.path.realpath(given)
+    if there == here or not in_agent_session():
+        return there
+    if recall.in_project(there, here) or recall.in_project(here, there):
+        return there  # the session moved within one project (a subfolder or its parent repo)
+    log("hook: ignored payload cwd %s outside %s" % (there, here))
+    return here
 
 
 def outside_project(a) -> bool:

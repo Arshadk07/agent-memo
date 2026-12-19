@@ -1,4 +1,5 @@
 import json
+import os
 import stat
 import sys
 import textwrap
@@ -60,6 +61,10 @@ def fake_agents(tmp_path, monkeypatch):
         path = tmp_path / ("fake-" + agent)
         path.write_text(script.format(py=sys.executable, calls=str(calls), agent=agent, reply=reply))
         path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        if os.name == "nt":  # Windows runs no shebang scripts: wrap it the way npm wraps CLIs
+            wrapper = tmp_path / ("fake-" + agent + ".cmd")
+            wrapper.write_text('@"%s" "%s" %%*\r\n' % (sys.executable, path))
+            path = wrapper
         monkeypatch.setenv("MEMO_%s_BIN" % agent.upper(), str(path))
     return calls
 

@@ -1,5 +1,6 @@
 import io
 import json
+import os
 
 import pytest
 from conftest import ITEMS, claude_transcript, codex_transcript, write_jsonl
@@ -186,6 +187,7 @@ def test_context_previews_session_start_without_counting_usage(memo_home, tmp_pa
     assert "no notes" in capsys.readouterr().out
 
 
+@pytest.mark.skipif(os.name == "nt", reason="HOME symlinks are a POSIX case")
 def test_short_project_handles_symlinked_home(tmp_path, monkeypatch):
     from agent_memo.util import short_project
 

@@ -13,6 +13,14 @@ safe from what it reads on the web. It works with **Codex** and **Claude Code**:
 the decisions, gotchas and "where I left off" notes from each session, replaces them when
 things change, and gives the right ones back, when a session starts and with each request.
 
+```bash
+pipx install agent-memo-cli        # or: uv tool install agent-memo-cli
+memo setup codex --write           # or: memo setup claude --write
+```
+
+Needs Python 3.10+ and Codex or Claude Code signed in. Free, local, no API key. More in the
+[quick start](#quick-start).
+
 On memory the size of a real project (about 50 notes), it gets the note that answers a
 question to the agent **80-98%** of the time while using **56-65% fewer tokens** than loading
 every note, and never shows a note that a newer one replaced
@@ -65,7 +73,7 @@ it cites, and tells the next session exactly where each note came from: **what y
   carries one in pieces, or padded with filler characters, is held.
 - **Safe to install and remove.** Setup backs up your config, validates it, only touches
   its own entries, and `--remove` restores it.
-- **Engineered like infrastructure.** 236 tests on Python 3.10 to 3.14, Linux and macOS;
+- **Engineered like infrastructure.** 241 tests on Python 3.10 to 3.14, Linux and macOS;
   type-checked; coverage-gated (95% on the guard); pinned actions; secret scanning; PyPI
   releases from trusted publishing with signed attestations.
 
