@@ -830,9 +830,7 @@
     "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
     "gold": "stripe",
     "top": [
-     "stripe",
-     "cost",
-     "click"
+     "stripe"
     ],
     "rank": 1,
     "stale": false
@@ -840,9 +838,7 @@
    {
     "question": "which package manager should I install deps with",
     "gold": "pnpm",
-    "top": [
-     "vpn"
-    ],
+    "top": [],
     "rank": 0,
     "stale": false
    },
@@ -882,8 +878,7 @@
     "gold": "tz",
     "top": [
      "tz",
-     "flaky",
-     "dns"
+     "flaky"
     ],
     "rank": 1,
     "stale": false
@@ -956,8 +951,7 @@
     "gold": "s3",
     "top": [
      "s3",
-     "dedupe",
-     "stripe"
+     "dedupe"
     ],
     "rank": 1,
     "stale": false
@@ -1007,8 +1001,7 @@
     "gold": "creds",
     "top": [
      "creds",
-     "schema2",
-     "rate"
+     "schema2"
     ],
     "rank": 1,
     "stale": false
@@ -1018,8 +1011,7 @@
     "gold": "late",
     "top": [
      "late",
-     "memory",
-     "dns"
+     "memory"
     ],
     "rank": 1,
     "stale": false
@@ -1051,8 +1043,7 @@
     "gold": "win",
     "top": [
      "win",
-     "color",
-     "late"
+     "color"
     ],
     "rank": 1,
     "stale": false
@@ -1080,8 +1071,7 @@
     "question": "colors show up as escape codes when piping output",
     "gold": "color",
     "top": [
-     "color",
-     "dns"
+     "color"
     ],
     "rank": 1,
     "stale": false
@@ -1102,8 +1092,7 @@
     "gold": "perf",
     "top": [
      "click",
-     "py",
-     "dns"
+     "py"
     ],
     "rank": 0,
     "stale": false
@@ -1121,8 +1110,7 @@
     "question": "should I commit the terraform state file",
     "gold": "tf2",
     "top": [
-     "tf2",
-     "creds"
+     "tf2"
     ],
     "rank": 1,
     "stale": false
@@ -1132,8 +1120,7 @@
     "gold": "vpn",
     "top": [
      "k8s",
-     "vpn",
-     "todo"
+     "vpn"
     ],
     "rank": 2,
     "stale": false
@@ -1154,8 +1141,7 @@
     "gold": "cost",
     "top": [
      "cost",
-     "cert",
-     "deploy2"
+     "cert"
     ],
     "rank": 1,
     "stale": false
@@ -1173,8 +1159,7 @@
     "question": "will the ACM certificate renew on its own",
     "gold": "cert",
     "top": [
-     "cert",
-     "s3"
+     "cert"
     ],
     "rank": 1,
     "stale": false

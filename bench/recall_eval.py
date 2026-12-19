@@ -63,7 +63,7 @@ def answers(system, con, question, project, limit=10):
     elif system == "0.3 search":
         rows, _ = store.fts_search(con, question, " AND o.project=? AND o.status='active'", [project], limit)
     else:
-        rows = [r for _, r in recall.rank(con, question, project, limit)]
+        rows = [r for _, r in recall.rank(con, question, project, limit, scoped=True)]
     return [r["id"] for r in rows]
 
 

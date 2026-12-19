@@ -85,8 +85,9 @@ benchmark that CI runs on every push:
 
 - a note can only be replaced by a newer note from an equally or more trusted source (the user,
   then the agent, then tool output), so tool output can't overwrite the user's or the agent's
-  notes; notes added to a prompt carry the same labels as at session start, and the prompt is
-  logged with credentials masked;
+  notes; notes added to a prompt carry the same labels as at session start, come only from the
+  current project (plus the user's own preferences), and the prompt is logged with credentials
+  masked;
 - a note presented as the user's words is a sentence the user typed, verbatim (credentials
   masked), and it is shown whole, never cut; `bench/fuzz.py` checks this on 100,000 mutated
   notes on every CI run, on the stored note and on the line the next session reads;

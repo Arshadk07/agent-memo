@@ -64,8 +64,11 @@ def in_project(note_project: str, cwd: str) -> bool:
     return note_project == cwd or note_project.startswith(cwd.rstrip("/") + "/")
 
 
-def rank(con, query: str, cwd: str = "", limit: int = 10, exclude=(), min_score: float = 0.0) -> list:
-    """Active notes for `query`, best first, as (score, row) pairs."""
+def rank(con, query: str, cwd: str = "", limit: int = 10, exclude=(), min_score: float = 0.0,
+         scoped: bool = False) -> list:
+    """Active notes for `query`, best first, as (score, row) pairs. `scoped` keeps only the notes of
+    the project in `cwd` and the user's own preferences, as session start does: what an agent is
+    given unasked must not carry one project's notes (or a poisoned tool note) into another."""
     ts = terms(query)
     if not ts:
         return []
@@ -87,6 +90,8 @@ def rank(con, query: str, cwd: str = "", limit: int = 10, exclude=(), min_score:
         # progress goes stale within weeks; decisions, gotchas and facts stay useful for months
         recency = 0.3 + 0.7 * math.exp(-age / 14) if r["type"] == "progress" else 0.6 + 0.4 * math.exp(-age / 90)
         here = in_project(r["project"], cwd)
+        if scoped and not here and not (r["type"] == "preference" and r["origin"] == "user"):
+            continue
         place = 1.0 if here or not cwd else (0.8 if r["type"] == "preference" else 0.35)
         score = relevance * recency * SOURCE_WEIGHT.get(r["origin"], 0.9) * place
         if score >= min_score:
@@ -119,4 +124,6 @@ def for_prompt(con, prompt: str, cwd: str, shown=(), limit: int = 3) -> list:
     """The notes most related to what the user just asked, that this session hasn't seen yet."""
     if not prompt or prompt.lstrip().startswith("/") or len(terms(prompt)) < 2:
         return []
-    return [r for _, r in rank(con, prompt, cwd, limit, exclude=set(shown), min_score=MIN_SCORE)]
+    if not cwd:
+        return []
+    return [r for _, r in rank(con, prompt, cwd, limit, exclude=set(shown), min_score=MIN_SCORE, scoped=True)]

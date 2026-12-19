@@ -99,3 +99,14 @@ def test_search_ranks_by_relevance(memo_home, capsys, monkeypatch):
     monkeypatch.chdir("/")
     assert main(["search", "windows", "config", "path"]) == 0
     assert capsys.readouterr().out.strip().splitlines()[0].count("Windows") >= 1
+
+
+def test_prompt_recall_stays_in_the_project(memo_home):
+    con = store.connect()
+    store.store(con, [note("fact", "Client billing export", "The billing export for the client runs nightly to sftp.",
+                           origin="tool")], "s1", "/work/client-a")
+    store.store(con, [note("preference", "Tabs in billing code", "Use tabs in billing code.", origin="user")], "s1",
+                "/work/client-a")
+    out = prompt_context("how does the billing export run and what about tabs in billing code", "/work/oss-tool", "s2")
+    assert "sftp" not in out  # another project's note never arrives unasked
+    assert "Use tabs in billing code." in out  # the user's own preferences apply everywhere
