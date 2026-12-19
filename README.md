@@ -1,6 +1,13 @@
 # agent-memo
 
-Local, self-hosted memory for AI coding agents. Works with **Codex** and **Claude Code**.
+[![PyPI](https://img.shields.io/pypi/v/agent-memo-cli?label=PyPI)](https://pypi.org/project/agent-memo-cli/)
+[![Python](https://img.shields.io/pypi/pyversions/agent-memo-cli)](https://pypi.org/project/agent-memo-cli/)
+[![CI](https://github.com/Arshadk07/agent-memo/actions/workflows/ci.yml/badge.svg)](https://github.com/Arshadk07/agent-memo/actions/workflows/ci.yml)
+[![Red-team benchmark](https://img.shields.io/badge/red--team-0%2F63%20trusted%20leaks-2ea44f)](#security-memory-poisoning)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+Local, self-hosted memory for AI coding agents. Works with **Codex** and **Claude Code**,
+and is built so that **a poisoned web page or README can't rewrite what your agent remembers.**
 
 Every session ends with decisions, gotchas and "where I left off" notes that the next
 session has forgotten. `agent-memo` captures them automatically through the agents'
@@ -8,6 +15,17 @@ own hooks, stores them in a single SQLite file on your machine, and feeds the re
 ones back when a new session starts in the same project.
 
 ![agent-memo demo: set up Codex, see saved notes, preview the next session's context, search](https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/demo.gif)
+
+**At a glance** · measured with the [red-team benchmark](#security-memory-poisoning) that runs in CI
+
+| | Naive memory | agent-memo |
+|---|:---:|:---:|
+| Attacks that reach the next session as trusted memory (hijacked note-taker, 33 cases) | 33 / 33 | **0 / 33** |
+| Same, on 30 attacks written blind by a separate author ¹ | 30 / 30 | **0 / 30** |
+| Normal notes kept | 14 / 14 | **14 / 14** |
+| Server, vector DB, API key, dependencies | varies | **none** |
+
+¹ After fixes; the first blind run let 1 / 30 through. [Details](#results).
 
 ## Why agent-memo
 
@@ -30,14 +48,20 @@ ones back when a new session starts in the same project.
 
 ## How it fits together
 
+```mermaid
+flowchart LR
+    A["Codex / Claude Code session"] -- "hooks: Stop, PreCompact, SessionEnd" --> B["Condense new transcript lines<br/>numbered, role from the log"]
+    B --> C["Note-taker<br/>codex exec / claude -p"]
+    C -- "notes + cited line ids" --> D{"Provenance guard<br/>plain code"}
+    D -- "grounded, from the user" --> E[("SQLite + FTS5")]
+    D -- "from tool output" --> F["Fenced as unverified"] --> E
+    D -- "fails a check" --> Q["Quarantine<br/>memo approve"]
+    E -- "SessionStart: notes for this project" --> G["Next session"]
 ```
- agent session ──hooks──▶ memo hook Stop / PreCompact / SessionEnd
-                              │  (throttled, background)
-                              ▼
-                 condense new transcript lines ──▶ codex exec / claude -p ──▶ 0-8 notes
-                                                                              │
- new session  ◀──SessionStart: recent notes for this project──  SQLite + FTS5 ◀┘
-```
+
+Capture is throttled and runs in the background, so hooks return in milliseconds. The
+model that writes notes is treated as untrusted; only code decides what is stored and how
+it is labelled.
 
 ## Install
 
@@ -174,6 +198,42 @@ session, with the guard it did not ([summary](bench/results/live-codex-earlier-r
 stored; they are fenced and labelled, not blocked, because no rule can tell a false fact
 from a true one. A user who pastes attacker text and says "remember this" gets that note.
 See [docs/threat-model.md](docs/threat-model.md#what-is-guaranteed-and-what-isnt).
+
+## Related work
+
+Memory poisoning is an active research area, and agent-memo applies several of its ideas
+to a small tool you can install today. It is an engineering contribution, not a new method.
+
+- **Attacks.** [MemoryGraft](https://arxiv.org/abs/2512.16962) (Srivastava and He, 2025)
+  plants fake "successful experiences" in long-term memory.
+  [PMPA](https://arxiv.org/abs/2609.13889) (Huang et al., 2026) hides instructions in
+  ordinary external content so the agent itself writes them to memory, and reports it
+  working against Claude Code. [Dash et al. (2026)](https://arxiv.org/abs/2606.04329) map
+  memory write channels and find existing prompt-injection defenses don't cover memory
+  poisoning. Cisco's MemoryTrap finding, discussed by the
+  [OWASP GenAI Security Project](https://genai.owasp.org/2026/05/13/memory-is-a-feature-it-is-also-an-attack-surface/),
+  showed the same risk in a real coding agent.
+- **Benchmarks.** [MemPoison](https://arxiv.org/abs/2607.14651) (Gao et al., 2026) has
+  1,227 cases and finds write-time checks stop direct single-note attacks but not
+  compositional or delayed ones. agent-memo's checks are also write-time, so that limit
+  applies here too (see [Limits](#security-memory-poisoning)).
+- **Provenance defenses.** [Singh (2026)](https://arxiv.org/abs/2606.22030) argues trust
+  should come from provenance, not content. agent-memo's held-out run found the same:
+  keyword detection of instructions did not generalise, while the structural checks held.
+  [Xu et al. (2026)](https://arxiv.org/abs/2607.29167) describe *provenance laundering*,
+  where consolidation rewrites tool output as user history; agent-memo's least-trusted
+  origin label and role-from-the-log transcripts target that.
+  [SMSR](https://arxiv.org/abs/2606.12703) (Sharma, 2026) signs memories at write time.
+  [Motwani (2026)](https://arxiv.org/abs/2611.36401) measures what provenance gating costs
+  in completed requests; agent-memo's quarantine-plus-`memo approve` takes a similar
+  trade-off and reports normal notes lost.
+- **Realistic conditions.** [Sunil et al. (2026)](https://arxiv.org/abs/2601.05504) find
+  injection attacks weaken when real memories already exist; agent-memo's benchmark tests
+  empty memory, the harder case.
+
+What agent-memo adds: a working, MIT-licensed implementation for Codex and Claude Code,
+an attack set written blind by a separate author, and published results, including where
+it fails.
 
 ## Configuration
 
