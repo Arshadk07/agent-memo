@@ -141,6 +141,16 @@ uv venv && uv pip install -e ".[dev]"
 
 Tests use synthetic transcripts and fake agent CLIs; they make no network calls.
 
+## Disclaimer
+
+agent-memo is an independent open-source project. It is not affiliated with, endorsed by,
+or sponsored by OpenAI or Anthropic. Codex is a trademark of OpenAI and Claude Code is a
+trademark of Anthropic; the names are used only to say which tools this project works with.
+
+The software is provided "as is", without warranty of any kind (see [LICENSE](LICENSE)).
+You are responsible for what your agents send to their providers and for the notes stored
+on your machine.
+
 ## License
 
 MIT
