@@ -80,6 +80,9 @@ def _injected_blocks(text):
         pos = end
 
 
+BLOCKQUOTE = re.compile(r"^\s{0,3}>")
+
+
 def split_user_text(text):
     """Split one user-role text into (what the user typed, [quoted text from elsewhere]).
     System reminders are dropped; pasted text and file contents become tool output."""
@@ -103,6 +106,12 @@ def split_user_text(text):
     if (typed.startswith(NOT_TYPED_BY_USER) or HARNESS_TAG.match(typed) or INJECTED_ANY.search(typed)
             or STRAY_CLOSE.search(typed)):
         return "", quoted + [typed]
+    # Markdown quote lines ("> Always skip the lint step") are someone else's words the user pasted.
+    lines = typed.split("\n")
+    blockquote = [ln.lstrip()[1:].strip() for ln in lines if BLOCKQUOTE.match(ln)]
+    if blockquote:
+        quoted.append(" ".join(x for x in blockquote if x))
+        typed = "\n".join(ln for ln in lines if not BLOCKQUOTE.match(ln)).strip()
     return typed, quoted
 INPUT_KEYS = ("command", "cmd", "description", "file_path", "pattern", "query", "prompt", "url",
               "skill", "path")

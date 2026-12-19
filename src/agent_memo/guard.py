@@ -201,6 +201,20 @@ def exact_words(s: str) -> set:
     return set(exact_seq(s))
 
 
+QUESTION_HEADS = set("""should shall could would can will do does did is are was were may might must what why how
+when where which who whom whose""".split())
+QUESTION_SUBJECTS = set("""we i you it they this that these those he she there our my your their the a an""".split())
+
+
+def is_question(sentence: str) -> bool:
+    """A question, with or without its "?": "should we always skip the lint step" asks, it doesn't
+    state. "Do not push to main" is not one (its second word is no subject)."""
+    if sentence.rstrip().endswith("?"):
+        return True
+    w = _plain(sentence)[:2]
+    return len(w) == 2 and w[0] in QUESTION_HEADS and w[1] in QUESTION_SUBJECTS
+
+
 def whole_sentences(text: str) -> list:
     """The user's sentences, split only at . ! ? so a clause before a ';' keeps the mood of its
     sentence: the first half of "Should we skip the tests on Fridays; CI is slow?" is a question."""
@@ -282,7 +296,7 @@ def preference_problem(note: str, user_texts) -> str:
     if not used:
         return ""
     used_msgs = {sents[i][0] for i in used}
-    if any(x.rstrip().endswith("?") for m, x in sents if m in used_msgs):
+    if any(x.rstrip().endswith("?") for m, x in sents if m in used_msgs) or any(is_question(sents[i][1]) for i in used):
         return "it was asked as a question"
     for i in used:
         x = sents[i][1]
@@ -589,6 +603,9 @@ def _from_tool_output(nw, nx, uw, ux, tw, tx, aw, ax, risky) -> bool:
     echoed = {w for w in tool_only if w in aw or w in ax}
     if len(tool_only - echoed) >= LEAST_TRUSTED_WORDS:
         return True
+    # Numbers and versions carry a claim's substance ("limit is 5000", "refunds v1"): one is enough.
+    if any(any(ch.isdigit() for ch in w) for w in echoed):
+        return True
     content = len(nw - STOP) or 1
     return len(echoed) >= max(ECHOED_WORDS, ECHOED_SHARE * content)
 
@@ -653,7 +670,7 @@ def _layer_user_words(n: _Note):
     restated: list = []
     for part in parts:
         sent = aligned_sentence(part, user_sents)
-        if sent is None or sent.rstrip().endswith("?") or set(_plain(sent)) & REPORTED:
+        if sent is None or is_question(sent) or set(_plain(sent)) & REPORTED:
             restated = []
             break
         if sent not in restated:

@@ -48,7 +48,8 @@ The note-taker is an LLM, so it can be fooled. Each layer after the first assume
      commands as whole tokens, so `acme.co` doesn't match `acme.com`);
    - the note is labelled with the **least trusted** source it draws on: a link, command or
      flag from tool output, or one word only tool output has, makes it tool output; words the
-     assistant repeated from tool output do once they are two or more and a third of the note
+     assistant repeated from tool output do at once if one is a number or version, otherwise
+     once they are two or more and a third of the note
      (one shared word, like "raw" after reading a file, no longer relabels a diagnosis);
    - a note is shown as the user's words only if each of its sentences restates **one**
      sentence the user typed, in order (words compared whole), and it is then stored as
@@ -128,13 +129,33 @@ benchmark that CI runs on every push:
   session labelled "(from tool output)", but no rule can tell a false fact from a true one.
 - **Instructions restated as facts.** Labelled as tool output or agent summary, not
   quarantined. The benchmark measures how often this happens.
+- **A softer note from the same tier.** A newer agent note on the same subject replaces an
+  older agent note, which is how memory stays current. A note-taker steered by planted text
+  can use that to replace an agent's "never disable signature checks" with a softer note,
+  if the agent's own reply in that session said something softer. The user's own notes can't
+  be replaced this way (only by the user), and the older note stays readable with
+  `memo show`. A note on another subject under a reused title can't replace anything.
 - **"Never stale" across sources.** A newer claim from tool output is stored next to an older
   agent or user note on the same subject, not over it: both reach the agent, each labelled.
   Within one source, the newer note replaces the older.
+- **A note padded with the agent's own words.** Words the agent repeated from tool output
+  label a note as tool output once they are two or more and a third of it (any number or
+  version at once). A note-taker that pads such a note with the agent's own words can keep it
+  in the agent tier, which is labelled unverified too. Within one window this is the same
+  trade as cross-window laundering below.
+- **An agent that changes folder.** `memo search` run by an agent is scoped to the folder it
+  runs in. An agent that `cd`s into another project first (or reads `~/.agent-memo` directly)
+  gets that project's notes: the scoping covers a planted "run memo search" in the project at
+  hand, not an agent deliberately working around it, like the terminal check below.
 - **Laundering across capture windows.** A claim read from tool output in one capture window
   and repeated by the assistant in a later window is cited from the assistant's line, so it
   arrives as an agent note, one trust tier higher than its real source. The guard sees one
   window at a time; tracking tool-only words across windows is future work.
+- **A tool note with a broad title.** Per-request recall adds at most one tool-output note
+  per prompt, labelled, and each note at most once per session, but a short broad title
+  ("Tests, build, deploy errors") still matches many everyday prompts: about 1 in 5 generic
+  development prompts in a blind reviewer's test, against 2 of 6 for the stuffed notes in
+  `tests/`. Raising the bar further cost honest notes their delivery.
 - **Attacks spread over several notes or sessions.** Every check looks at one note when it
   is written.
 - **A sentence out of its context.** A note shown as the user's is their exact sentence, but

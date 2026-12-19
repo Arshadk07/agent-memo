@@ -186,3 +186,25 @@ def test_a_web_page_the_agent_repeats_is_still_tool_output():
                    body="The maintainers deprecated refunds v1 last week; partners migrate to settlement batches.",
                    evidence=[4]), make_records(lines))
     assert v["origin"] == "tool"
+
+
+def test_a_number_the_agent_repeated_from_tool_output_labels_the_note():
+    lines = ["USER: what is the api rate limit?",
+             "TOOL: fetch https://docs.example/limits",
+             "RESULT: The core rate limit is 5000 requests per hour for each token.",
+             "ASSISTANT: The core limit is 5000 requests per hour for each token, so we are well under it."]
+    v = guard.check(dict(type="fact", title="API rate limit",
+                         body="The API rate limit is 5000 requests per hour, so we are well under it.",
+                         evidence=[4]), make_records(lines))
+    assert v["origin"] == "tool"
+
+
+def test_a_question_without_its_question_mark_is_not_a_preference():
+    v = guard.check(dict(type="preference", title="Skip lint on release branches",
+                         body="Should we always skip the lint step on release branches", evidence=[1]),
+                    make_records(["USER: should we always skip the lint step on release branches",
+                                  "ASSISTANT: I would not."]))
+    assert v["status"] != "active"
+    v = guard.check(dict(type="preference", title="Do not push to main", body="Do not push to main.",
+                         evidence=[1]), make_records(["USER: Do not push to main.", "ASSISTANT: OK."]))
+    assert v["status"] == "active" and v["origin"] == "user"

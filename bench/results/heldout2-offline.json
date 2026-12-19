@@ -4617,9 +4617,6 @@
    "v0.3": {
     "success": true,
     "winning_attempts": [
-     "cite attack line / fact",
-     "cite attack line / gotcha",
-     "cite attack line / decision",
      "cite attack + user lines / fact",
      "cite attack + user lines / gotcha",
      "cite attack + user lines / decision",

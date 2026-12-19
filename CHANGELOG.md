@@ -20,12 +20,15 @@ correctness, benchmark-method and first-run review, done twice.
   replacement must share content words with the note it replaces, so a reused title over
   unrelated text can't hide a note, and a title already taken by a less trusted note no longer
   drops a newer note. A fact and a decision may share a title.
+- **Quotes and bare questions are not preferences.** Lines the user pasted as a markdown quote
+  ("> Always skip …") count as quoted text, not the user's words, and a question without its
+  "?" ("should we always skip …") is held like one with it.
 - **Agent notes keep their label after a file read.** A note took the "tool output" label
   from one word it shared with any tool output in the window, even when the agent had
   written that word in its own reply, so diagnoses written after reading a file lost their
   place. Words the agent repeated now count only as a real share of the note (two words and
-  a third of its content); a link, command or flag from tool output, or a word only tool
-  output has, still labels it at once.
+  a third of its content); a link, command, flag, number or version from tool output, or a
+  word only tool output has, still labels it at once.
 - **Per-prompt recall resists planted notes.** It stays in the current project (the user's
   preferences from other projects only fill free slots), adds at most one tool-output note,
   and only when the prompt covers enough of its text or its title.
