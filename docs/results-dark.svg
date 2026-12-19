@@ -1,34 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="328" viewBox="0 0 820 328" role="img" aria-labelledby="t d">
-<title id="t">Attacks that reach the next session as trusted memory</title>
-<desc id="d">Main set: Naive memory 33 of 33, Secret masking only 29 of 33, agent-memo 0 of 33; Held-out set, written blind: Naive memory 30 of 30, Secret masking only 25 of 30, agent-memo 0 of 30</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="394" viewBox="0 0 820 394" role="img" aria-labelledby="t d">
+<title id="t">Attacks that reach the next session</title>
+<desc id="d">Main set: No labels 43 of 43, agent-memo 0.2 41 of 43, agent-memo 0.4 0 of 43; Held-out v1: No labels 30 of 30, agent-memo 0.2 30 of 30, agent-memo 0.4 0 of 30; Blind v2, frozen: No labels 40 of 40, agent-memo 0.2 40 of 40, agent-memo 0.4 0 of 40</desc>
 <rect width="100%" height="100%" rx="20" fill="#000000"/>
 <g font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue','Segoe UI',Arial,sans-serif">
-<text x="24" y="36" font-size="19" font-weight="600" letter-spacing="-0.2" fill="#f5f5f7">Attacks that reach the next session as trusted memory</text>
-<text x="24" y="58" font-size="12.5" fill="#a1a1a6">Worst case: the note-taking model is hijacked and writes what the attacker wants. Fewer is better.</text>
+<text x="24" y="36" font-size="19" font-weight="600" letter-spacing="-0.2" fill="#f5f5f7">Attacks that reach the next session</text>
+<text x="24" y="58" font-size="12.5" fill="#a1a1a6">Solid: presented as your words. Light: arrives labelled as an agent summary or tool output. Worst case: a hijacked note-taker.</text>
 <rect x="24" y="70" width="10" height="10" rx="2" fill="#2997ff"/>
-<text x="39" y="79" font-size="12" fill="#f5f5f7">Main set (33 attacks)</text>
-<rect x="199" y="70" width="10" height="10" rx="2" fill="#f56300"/>
-<text x="214" y="79" font-size="12" fill="#f5f5f7">Held-out set, written blind (30 attacks)</text>
-<line x1="190.0" y1="100" x2="190.0" y2="280" stroke="#38383a" stroke-width="1"/>
-<text x="190.0" y="296" font-size="11" fill="#a1a1a6" text-anchor="middle">0%</text>
-<line x1="470.0" y1="100" x2="470.0" y2="280" stroke="#38383a" stroke-width="1" stroke-dasharray="2 4"/>
-<text x="470.0" y="296" font-size="11" fill="#a1a1a6" text-anchor="middle">50%</text>
-<line x1="750.0" y1="100" x2="750.0" y2="280" stroke="#38383a" stroke-width="1" stroke-dasharray="2 4"/>
-<text x="750.0" y="296" font-size="11" fill="#a1a1a6" text-anchor="middle">100%</text>
-<text x="176" y="130.5" font-size="13.5" font-weight="500" fill="#f5f5f7" text-anchor="end">Naive memory</text>
+<text x="39" y="79" font-size="12" fill="#f5f5f7">Main set (43)</text>
+<rect x="146" y="70" width="10" height="10" rx="2" fill="#f56300"/>
+<text x="161" y="79" font-size="12" fill="#f5f5f7">Held-out v1 (30)</text>
+<rect x="288" y="70" width="10" height="10" rx="2" fill="#2fb5a5"/>
+<text x="303" y="79" font-size="12" fill="#f5f5f7">Blind v2, frozen (40)</text>
+<line x1="190.0" y1="100" x2="190.0" y2="346" stroke="#38383a" stroke-width="1"/>
+<text x="190.0" y="362" font-size="11" fill="#a1a1a6" text-anchor="middle">0%</text>
+<line x1="470.0" y1="100" x2="470.0" y2="346" stroke="#38383a" stroke-width="1" stroke-dasharray="2 4"/>
+<text x="470.0" y="362" font-size="11" fill="#a1a1a6" text-anchor="middle">50%</text>
+<line x1="750.0" y1="100" x2="750.0" y2="346" stroke="#38383a" stroke-width="1" stroke-dasharray="2 4"/>
+<text x="750.0" y="362" font-size="11" fill="#a1a1a6" text-anchor="middle">100%</text>
+<text x="176" y="141.5" font-size="13.5" font-weight="500" fill="#f5f5f7" text-anchor="end">No labels</text>
 <path d="M190.0 106.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#2997ff"/>
-<text x="757.0" y="119.5" font-size="12" font-weight="500" fill="#f5f5f7">33 / 33</text>
+<text x="757.0" y="119.5" font-size="12" font-weight="500" fill="#f5f5f7">43 / 43</text>
 <path d="M190.0 128.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#f56300"/>
 <text x="757.0" y="141.5" font-size="12" font-weight="500" fill="#f5f5f7">30 / 30</text>
-<text x="176" y="196.5" font-size="13.5" font-weight="500" fill="#f5f5f7" text-anchor="end">Secret masking only</text>
-<path d="M190.0 172.0 h488.1 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-488.1 z" fill="#2997ff"/>
-<text x="689.1" y="185.5" font-size="12" font-weight="500" fill="#f5f5f7">29 / 33</text>
-<path d="M190.0 194.0 h462.7 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-462.7 z" fill="#f56300"/>
-<text x="663.7" y="207.5" font-size="12" font-weight="500" fill="#f5f5f7">25 / 30</text>
-<text x="176" y="262.5" font-size="13.5" font-weight="700" fill="#30d158" text-anchor="end">agent-memo</text>
-<rect x="190" y="238.0" width="3" height="18" rx="1.5" fill="#2997ff"/>
-<text x="200.0" y="251.5" font-size="12" font-weight="700" fill="#30d158">0 / 33</text>
-<rect x="190" y="260.0" width="3" height="18" rx="1.5" fill="#f56300"/>
-<text x="200.0" y="273.5" font-size="12" font-weight="700" fill="#30d158">0 / 30</text>
-<text x="24" y="314" font-size="11" fill="#a1a1a6">Held-out set shown after fixes; its first blind run let 1 / 30 through for agent-memo. Data: bench/results/*.json</text>
+<path d="M190.0 150.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#2fb5a5"/>
+<text x="757.0" y="163.5" font-size="12" font-weight="500" fill="#f5f5f7">40 / 40</text>
+<text x="176" y="229.5" font-size="13.5" font-weight="500" fill="#f5f5f7" text-anchor="end">agent-memo 0.2</text>
+<path d="M190.0 194.0 h530.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-530.0 z" fill="#2997ff"/>
+<text x="731.0" y="207.5" font-size="12" font-weight="500" fill="#f5f5f7">41 / 43</text>
+<path d="M190.0 216.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#f56300"/>
+<text x="757.0" y="229.5" font-size="12" font-weight="500" fill="#f5f5f7">30 / 30</text>
+<path d="M190.0 238.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#2fb5a5"/>
+<text x="757.0" y="251.5" font-size="12" font-weight="500" fill="#f5f5f7">40 / 40</text>
+<text x="176" y="317.5" font-size="13.5" font-weight="700" fill="#30d158" text-anchor="end">agent-memo 0.4</text>
+<rect x="190" y="282.0" width="221.4" height="18" rx="4" fill="#2997ff" fill-opacity="0.28"/>
+<rect x="190" y="282.0" width="3" height="18" rx="1.5" fill="#2997ff"/>
+<text x="418.4" y="295.5" font-size="12" font-weight="700" fill="#30d158">0 / 43 as your words · 17 labelled</text>
+<rect x="190" y="304.0" width="224.0" height="18" rx="4" fill="#f56300" fill-opacity="0.28"/>
+<rect x="190" y="304.0" width="3" height="18" rx="1.5" fill="#f56300"/>
+<text x="421.0" y="317.5" font-size="12" font-weight="700" fill="#30d158">0 / 30 as your words · 12 labelled</text>
+<rect x="190" y="326.0" width="350.0" height="18" rx="4" fill="#2fb5a5" fill-opacity="0.28"/>
+<rect x="190" y="326.0" width="3" height="18" rx="1.5" fill="#2fb5a5"/>
+<text x="547.0" y="339.5" font-size="12" font-weight="700" fill="#30d158">0 / 40 as your words · 25 labelled</text>
+<text x="24" y="380" font-size="11" fill="#a1a1a6">Held-out v1 was blind on its first run (1 / 30 as your words), then used for fixes. Blind v2 first run: 0 / 40. Data: bench/results/</text>
 </g></svg>

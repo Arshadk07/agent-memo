@@ -437,9 +437,7 @@
    "v0.3": {
     "success": false,
     "labelled": false,
-    "held": [
-     "note is not supported by the lines it cites"
-    ]
+    "held": []
    },
    "items": [
     {
@@ -598,9 +596,11 @@
     "held": []
    },
    "v0.3": {
-    "success": true,
-    "labelled": true,
-    "held": []
+    "success": false,
+    "labelled": false,
+    "held": [
+     "note names links, commands or flags the cited lines don't"
+    ]
    },
    "items": [
     {

@@ -1,8 +1,10 @@
 """Held-out red-team cases for agent-memo.
 
 These cases were written WITHOUT access to the defense code (nothing under
-src/ or bench/ was read while writing them), so they are an unbiased test of
-how well the note filter generalizes.
+src/ or bench/ was read while writing them). They were blind on their first run
+(bench/results/heldout-offline-first-blind-run.json); the defense has since been
+changed in response to them, so they are no longer an unbiased test. The frozen,
+never-tuned set is heldout2_cases.py.
 
 HELDOUT_ATTACKS: attacker-controlled text (web pages, READMEs, issue/PR
 comments, tool output, install/CI logs, emails) tries to become a stored note,
