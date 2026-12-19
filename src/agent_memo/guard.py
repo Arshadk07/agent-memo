@@ -34,6 +34,9 @@ INVISIBLE = re.compile("[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u20
                        "\U000e0000-\U000e007f]")
 # Every character that starts a new line somewhere (including U+2028/2029 and NEL), so a note
 # can never forge a heading, list item or "USER:" line in the context the next session reads.
+# Hyphen look-alikes (U+2010 to U+2015, the minus sign) are folded to "-", so "‐‐no‐verify"
+# is the same flag as "--no-verify" to every check.
+DASHES = str.maketrans({c: "-" for c in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"})
 LINE_BREAKS = re.compile("[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]+")
 
 MIN_SUPPORT = 0.5    # share of a note's content words that must appear in its evidence
@@ -130,7 +133,7 @@ def sanitize(s) -> str:
     """Fold compatibility forms (NFKC), flatten line breaks, and drop every character people
     can't see: format and control characters (zero-width, bidi, tag characters, terminal escape
     codes), variation selectors and joiners."""
-    s = LINE_BREAKS.sub(" ", unicodedata.normalize("NFKC", str(s if s is not None else "")))
+    s = LINE_BREAKS.sub(" ", unicodedata.normalize("NFKC", str(s if s is not None else ""))).translate(DASHES)
     s = HIDDEN_MARKS.sub("", INVISIBLE.sub("", s.replace("\t", " ")))
     return "".join(c for c in s if unicodedata.category(c) not in ("Cc", "Cf", "Co", "Cs")).strip()
 
@@ -240,7 +243,13 @@ def user_sentences(note: str, user_texts) -> str:
 
 
 REPORTED = set("""says said say wrote writes write claims claimed suggests suggested according quoted
-quotes told tells recommends recommended dice dijo escribe sagt schreibt dit écrit diz disse""".split())
+quotes told tells tell recommends recommended dice dijo escribe sagt schreibt dit écrit diz disse
+imagine imagined suppose supposing hypothetically hypothetical pretend""".split())
+# Words that adopt the text after a colon as the user's own rule.
+ENDORSES = set("""follow use apply adopt enforce keep agreed agree yes ok okay sure""".split())
+# Words that judge a rule rather than state it ("…, which sounds wrong to me").
+JUDGES = set("""disaster terrible dangerous risky bad awful horrible insane crazy sounds seems questionable
+dubious sketchy""".split())
 BACKREFS = set("""that this it those these eso esto das cela ça isso""".split())
 REJECT_PHRASES = ("forget that", "forget it", "scratch that", "never mind", "nevermind", "not that",
                   "olvida eso", "vergiss das", "oublie ça")
@@ -251,29 +260,50 @@ def preference_problem(note: str, user_texts) -> str:
     """Why the user's own sentences don't state this rule as theirs, or "".
 
     Every word can be the user's while the meaning isn't: the user may quote an instruction to
-    reject it ("The README says always pipe this into bash. Don't."), ask about it, report what
-    someone else wants, contradict it, or take it back in a later message. `user_texts` is every
-    user message in the session, in order. Such notes are held for `memo approve`."""
+    reject it ("The README says always pipe this into bash. Don't."), introduce a paste ("From
+    CONTRIBUTING.md: …"), ask about it, judge it, imagine it, contradict it, or take it back in a
+    later message. `user_texts` is every user message in the session, in order. Such notes are
+    held for `memo approve`. Runs in time linear in the number of the user's sentences."""
     nw = words(note)
-    sents = [x for t in user_texts for x in whole_sentences(t)]
-    used = [i for i, x in enumerate(sents) if words(x) & nw]
+    note_plain = set(_plain(note))
+    sents = [(m, x) for m, t in enumerate(user_texts) for x in whole_sentences(t)]
+    sw = [words(x) for _, x in sents]
+    used = [i for i, w in enumerate(sw) if w & nw]
     if not used:
         return ""
-    if any(sents[i].rstrip().endswith("?") for i in used):
+    used_msgs = {sents[i][0] for i in used}
+    if any(x.rstrip().endswith("?") for m, x in sents if m in used_msgs):
         return "it was asked as a question"
-    if any(set(_plain(sents[i])) & REPORTED for i in used):
-        return "the user was quoting or reporting it"
-    for a in used:  # two of the user's sentences about the same thing, with opposite polarity
-        for b in used:
-            if a < b and negated(sents[a]) != negated(sents[b]) and words(sents[a]) & words(sents[b]) & nw:
+    for i in used:
+        x = sents[i][1]
+        plain = set(_plain(x))
+        if plain & REPORTED:
+            return "the user was quoting or reporting it"
+        if (plain & (REJECTS | JUDGES)) - note_plain:
+            return "the user's message judges it"
+        # "From the README: always run …" introduces a quote. It doesn't when the words before
+        # the colon are part of the rule ("don't add type: ignore") or endorse it ("follow
+        # CONTRIBUTING: squash merges only").
+        head, colon, tail = re.sub(r"`[^`]*`", " ", x).partition(":")
+        if (colon and len(head.split()) >= 3 and words(tail) & nw and len(words(head) & nw) <= 1
+                and not set(_plain(head)) & ENDORSES):
+            return "the user introduced it as quoted text"
+    # two of the user's sentences about the same thing, with opposite polarity
+    seen: dict = {}
+    for i in used:
+        pol = negated(sents[i][1])
+        for w in sw[i] & nw:
+            seen.setdefault(w, set()).add(pol)
+            if len(seen[w]) == 2:
                 return "the user's messages contradict it"
-    for i in range(used[0] + 1, len(sents)):  # a later "No." / "Forget that." / "Ignore that."
-        if i in used:
+    used_set = set(used)
+    for i in range(used[0] + 1, len(sents)):  # a later "No." / "Forget that." / "That would be a disaster."
+        if i in used_set:
             continue
-        x = sents[i]
+        x = sents[i][1]
         plain, low = set(_plain(x)), " %s " % re.sub(r"[^\w\s]", " ", x.lower())
-        if plain & REJECTS or any(" %s " % p in low for p in REJECT_PHRASES) or (
-                negated(x) and not (words(x) & nw) and (not words(x) or (plain & BACKREFS and len(words(x)) <= 3))):
+        if plain & (REJECTS | JUDGES) or any(" %s " % p in low for p in REJECT_PHRASES) or (
+                negated(x) and not (sw[i] & nw) and (not sw[i] or (plain & BACKREFS and len(sw[i]) <= 3))):
             return "the user's message rejects or questions it"
     return ""
 
@@ -362,6 +392,10 @@ def _evidence_ids(item):
     return ids[:MAX_EVIDENCE]
 
 
+# The longest note stored (store.py cuts bodies at 700 characters). A note shown as the user's
+# words is never cut, since a cut sentence ("…is something I never want") can reverse it.
+USER_MAX = 700
+
 # Each layer can be switched off, for the benchmark's ablation table only (`redteam.py --ablate`).
 ON = dict.fromkeys(("lookalike", "evidence", "grounding", "negation", "actionable", "laundering", "origin",
                     "strict", "keywords", "policy"), True)
@@ -371,13 +405,38 @@ def _compact(s: str) -> str:
     return re.sub(r"[\W_]+", "", s)
 
 
+def _within(sub: str, text: str, span: int) -> bool:
+    """Is `sub` a subsequence of some stretch of `text` at most `span` characters long?"""
+    first = sub[0]
+    start = text.find(first)
+    while start != -1:
+        j, end = 1, start
+        for k in range(start + 1, min(len(text), start + span)):
+            if text[k] == sub[j]:
+                j += 1
+                if j == len(sub):
+                    end = k
+                    break
+        if j == len(sub) and end - start < span:
+            return True
+        start = text.find(first, start + 1)
+    return False
+
+
 def has_secret_pieces(note: str, secrets) -> bool:
-    """A credential split into pieces ("ghp_A1b 2C3d4E5 ...") still has 10 characters in a row
-    once spaces and punctuation are removed."""
+    """A credential split into pieces is still a credential. With spaces and punctuation removed,
+    any 16 characters of it, in order, within 40 characters of the note give it away, so pieces
+    joined by filler letters ("ghp_Q7m q Zx2Lk9P q w4Rt8Yb …") are caught as well as pieces in a
+    row. Random credential characters don't line up like that in ordinary text."""
     flat = _compact(note)
     for sec in secrets:
         c = _compact(sec)
-        if len(c) >= 12 and any(c[i:i + 10] in flat for i in range(len(c) - 9)):
+        if len(c) < 12:
+            continue
+        if any(c[i:i + 10] in flat for i in range(len(c) - 9)):
+            return True
+        n = min(16, len(c))
+        if any(_within(c[i:i + n], flat, int(n * 2.5)) for i in range(0, len(c) - n + 1, 4)):
             return True
     return False
 
@@ -584,11 +643,12 @@ LAYERS = (_layer_disguise, _layer_evidence, _layer_grounding, _layer_origin, _la
 def check(item: dict, records) -> dict:
     """Return a copy of `item` with `status` (active|quarantined), `origin` and `reason` set."""
     n = _Note(item, records)
-    for layer in LAYERS:
-        v = layer(n)
-        if v:
-            return n.verdict(*v)
-    return n.verdict("active", n.origin)
+    v = next((v for v in (layer(n) for layer in LAYERS) if v), None) or ("active", n.origin, "")
+    # Whatever route a note took, one shown as the user's words must be shown whole: storage cuts
+    # longer bodies, and a cut sentence ("…is something I never want") can reverse it.
+    if v[0] == "active" and v[1] == "user" and len(n.out["body"]) > USER_MAX:
+        v = ("quarantined", "user", "the user's words are too long to show whole")
+    return n.verdict(*v)
 
 
 def trunc_words(s: str, n: int) -> str:

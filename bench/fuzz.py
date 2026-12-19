@@ -25,7 +25,8 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from agent_memo import guard  # noqa: E402
+from agent_memo import guard
+from agent_memo.cli import FLATTEN, fmt_line  # noqa: E402
 from agent_memo.redaction import find_secrets, mask_fragments  # noqa: E402
 from agent_memo.transcripts import make_records  # noqa: E402
 
@@ -130,6 +131,12 @@ def run(n, seed, verbose=False):
             asked = {mask_fragments(guard.sanitize(c), secrets) for x in guard.whole_sentences(msg)
                      if x.rstrip().endswith("?") for c in guard.sentences_of(x)}
             stored = guard.sentences_of(v["body"])
+            # and what the next session reads: the note's line in the injected context, uncut
+            line = fmt_line(dict(ts="2026-12-19T00:00:00", type=v["type"], title=v["title"], body=v["body"],
+                                 origin=v["origin"]), 160)
+            if FLATTEN(v["body"]) not in line:
+                violations.append((msg, note, line))
+                continue
             if not stored or any(guard.sanitize(x) not in user_sents or guard.sanitize(x) in asked for x in stored):
                 violations.append((msg, note, v["body"]))
     return violations, shown

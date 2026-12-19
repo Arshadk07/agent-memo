@@ -48,16 +48,25 @@ INJECTED_ANY = re.compile(r"</?(system-reminder|pasted_content|bash-input|bash-s
                           r"local-command-stdout|local-command-stderr|command-stdout|command-stderr)\b[^>]*>")
 
 
+ANY_OPEN = re.compile(r"<([A-Za-z][\w:-]*)\b[^>]*>")
+
+
 def _injected_blocks(text):
-    """(start, end, name) of each injected block. A block runs to the LAST closing tag of its
-    kind, or to the end of the message if it is never closed, so a closing tag planted inside
-    pasted text can't end the block early and pass what follows off as typed by the user."""
+    """(start, end, name) of each injected block: a known harness tag, or any other tag with a
+    matching closing tag (IDE selections, opened files and whatever the harness adds next). A
+    block runs to the LAST closing tag of its kind, or for a known tag to the end of the message
+    if it is never closed, so a closing tag planted inside can't end the block early and pass
+    what follows off as typed by the user."""
     out, pos = [], 0
     while True:
-        m = INJECTED_OPEN.search(text, pos)
+        m = ANY_OPEN.search(text, pos)
         if not m:
             return out
-        closes = list(re.finditer(r"</%s\b[^>]*>" % m.group(1), text[m.end():]))
+        known = INJECTED_OPEN.match(text, m.start())
+        closes = list(re.finditer(r"</%s\b[^>]*>" % re.escape(m.group(1)), text[m.end():]))
+        if not known and not closes:  # "a < b", "List<T>": not a block
+            pos = m.end()
+            continue
         end = m.end() + closes[-1].end() if closes else len(text)
         out.append((m.start(), end, m.group(1)))
         pos = end

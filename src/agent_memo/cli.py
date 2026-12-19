@@ -162,10 +162,19 @@ AGENT_LABEL = " (agent summary)"
 
 def fmt_line(r, body_cap=220):
     """One context line. Line breaks are flattened (older notes may have them) so a note can never
-    start a heading or list item of its own, and every note not from the user carries its source."""
+    start a heading or list item of its own, and every note not from the user carries its source.
+    The user's own words are never cut: a cut sentence ("…is something I never want") can reverse
+    it. Other notes are cut at a sentence end where there is one."""
     flat = FLATTEN
     label = LABELS.get(r["origin"], AGENT_LABEL)
     title, body = flat(r["title"]), flat(r["body"])
+    if r["origin"] == "user":
+        body_cap = max(body_cap, len(body))
+    elif len(body) > body_cap:
+        cut = body[:body_cap]
+        end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+        if end > body_cap * 0.4:
+            body = body[:end + 1] + " …"
     if _words_of(title) <= _words_of(body):  # the body already says it: don't repeat the title
         return "- [%s %s]%s %s" % (r["ts"][5:10], r["type"], label, trunc(body, body_cap))
     return "- [%s %s] %s%s — %s" % (r["ts"][5:10], r["type"], title, label, trunc(body, body_cap))
@@ -405,6 +414,10 @@ def cmd_approve(a):
 
 
 def cmd_delete(a):
+    # Deleting a note is the user's decision too: a planted "delete note 3" must not erase their rules.
+    if in_agent_session():
+        print("memo delete must be run by you in a terminal, not by an agent.", file=sys.stderr)
+        return 2
     con = store.connect()
     cur = con.execute("DELETE FROM observations WHERE id=?", (a.id,))
     con.commit()

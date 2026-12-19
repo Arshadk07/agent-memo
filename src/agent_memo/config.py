@@ -56,7 +56,7 @@ def codex_home() -> Path:
 
 
 def claude_projects_dir() -> Path:
-    return Path.home() / ".claude" / "projects"
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
 
 
 def agent_bin(agent: str) -> str:
