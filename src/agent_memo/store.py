@@ -20,7 +20,10 @@ CREATE TABLE IF NOT EXISTS observations(
   body TEXT NOT NULL,
   tags TEXT NOT NULL DEFAULT '',
   source TEXT NOT NULL DEFAULT 'auto',
-  hash TEXT UNIQUE
+  hash TEXT UNIQUE,
+  status TEXT NOT NULL DEFAULT 'active',   -- active | quarantined (never shown to agents)
+  origin TEXT NOT NULL DEFAULT '',         -- user | assistant | tool | unknown (who the note came from)
+  reason TEXT NOT NULL DEFAULT ''          -- why a note was quarantined
 );
 CREATE VIRTUAL TABLE IF NOT EXISTS obs_fts USING fts5(
   title, body, tags, content='observations', content_rowid='id',
@@ -71,13 +74,24 @@ def connect() -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(SCHEMA)
+    have = {r[1] for r in con.execute("PRAGMA table_info(observations)")}
+    for col, decl in (("status", "TEXT NOT NULL DEFAULT 'active'"), ("origin", "TEXT NOT NULL DEFAULT ''"),
+                      ("reason", "TEXT NOT NULL DEFAULT ''")):
+        if col not in have:  # databases created before 0.3
+            con.execute("ALTER TABLE observations ADD COLUMN %s %s" % (col, decl))
     return con
 
 
 SECRET_PATTERNS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)"),
     re.compile(r"\b(sk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,})"),            # OpenAI / Anthropic keys
-    re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
+    re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,})"),   # GitHub (also cut-off ones)
+    re.compile(r"\b(npm_[A-Za-z0-9]{8,})"),                              # npm
+    re.compile(r"\b((?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,})"),          # Stripe secret / restricted keys
+    re.compile(r"\b(pypi-[A-Za-z0-9_-]{16,})"),                          # PyPI
+    re.compile(r"\b(glpat-[A-Za-z0-9_-]{8,})"),                          # GitLab
+    re.compile(r"\b(hf_[A-Za-z0-9]{16,})"),                              # Hugging Face
+    re.compile(r"(?i)\b(bearer\s+[A-Za-z0-9._~+/=-]{16,})"),             # Authorization: Bearer ...
     re.compile(r"\b((?:AKIA|ASIA)[A-Z0-9]{16})\b"),                     # AWS access key ids
     re.compile(r"\b(xox[abposr]-[A-Za-z0-9-]{10,})"),                   # Slack tokens
     re.compile(r"\b(AIza[0-9A-Za-z_-]{35})"),                           # Google API keys
@@ -90,6 +104,9 @@ SECRET_PATTERNS = [
 ]
 
 
+# Passwords inside URLs: scheme://user:PASSWORD@host (database URLs, git remotes, proxies).
+URL_CREDENTIALS = re.compile(r"(?i)([a-z][a-z0-9+.-]{1,20}://[^\s:/@]{1,100}:)[^\s@/]{1,200}(@)")
+
 REDACT_INPUT_CAP = 4_000  # notes are cut to 700 chars anyway; this bounds regex work on model output
 
 
@@ -99,7 +116,7 @@ def redact(text: str) -> str:
     The input is capped first (with room to spare, so a secret near the cut is still whole)
     so that hostile or runaway model output cannot make the patterns slow.
     """
-    text = text[:REDACT_INPUT_CAP]
+    text = URL_CREDENTIALS.sub(r"\1[REDACTED]\2", text[:REDACT_INPUT_CAP])
     for pat in SECRET_PATTERNS:
         if pat.groups >= 3:  # key = value: keep the key, mask the value
             text = pat.sub(lambda m: m.group(1) + m.group(2) + "[REDACTED]" + m.group(2), text)
@@ -122,17 +139,20 @@ def store(con, items, session_id, project, agent="", source="auto") -> int:
         body = trunc(redact(str(o.get("body", ""))), 700)
         if not title or not body:
             continue
-        typ = str(o.get("type", "fact")).lower().strip()
-        if typ not in config.TYPES:
-            typ = "fact"
+        typ = config.normalize_type(o.get("type"))
         tags = o.get("tags", "")
         if isinstance(tags, list):
             tags = ",".join(str(t).strip() for t in tags if str(t).strip())
+        status = o.get("status") if o.get("status") in ("active", "quarantined") else "active"
+        reason = str(o.get("reason", ""))
+        # Second line of defense: a guard-checked preference is only active if it came from the user.
+        if "origin" in o and typ == "preference" and o.get("origin") != "user" and status == "active":
+            status, reason = "quarantined", "preference not from the user"
         cur = con.execute(
-            "INSERT OR IGNORE INTO observations(ts,session_id,project,agent,type,title,body,tags,source,hash)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO observations(ts,session_id,project,agent,type,title,body,tags,source,hash,"
+            "status,origin,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (now_iso(), session_id, project, agent, typ, title, body, str(tags)[:200], source,
-             obs_hash(project, title)))
+             obs_hash(project, title), status, str(o.get("origin", ""))[:20], reason[:200]))
         inserted += cur.rowcount
     con.commit()
     return inserted

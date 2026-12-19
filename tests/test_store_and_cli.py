@@ -196,3 +196,24 @@ def test_short_project_handles_symlinked_home(tmp_path, monkeypatch):
     assert short_project(str(real / "proj")) == "~/proj"
     assert short_project(str(link / "proj")) == "~/proj"
     assert short_project("/somewhere/else") == "/somewhere/else"
+
+
+def test_upgrade_adds_provenance_columns_to_an_old_database(memo_home):
+    import sqlite3
+
+    from agent_memo import config, store
+
+    config.home().mkdir(parents=True, exist_ok=True)
+    old = sqlite3.connect(str(config.db_path()))
+    old.execute("CREATE TABLE observations(id INTEGER PRIMARY KEY, ts TEXT NOT NULL, session_id TEXT, project TEXT NOT NULL,"
+                " agent TEXT NOT NULL DEFAULT '', type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,"
+                " tags TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT 'auto', hash TEXT UNIQUE)")
+    old.execute("INSERT INTO observations(ts,project,type,title,body,hash)"
+                " VALUES ('2026-12-01T00:00:00Z','/p','fact','t','b','h')")
+    old.commit()
+    old.close()
+    con = store.connect()
+    cols = {r[1] for r in con.execute("PRAGMA table_info(observations)")}
+    assert {"status", "origin", "reason"} <= cols
+    row = con.execute("SELECT status, title FROM observations").fetchone()
+    assert tuple(row) == ("active", "t")  # existing notes stay visible

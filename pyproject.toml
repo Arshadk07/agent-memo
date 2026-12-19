@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-memo-cli"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local, self-hosted session memory for AI coding agents (Codex and Claude Code). SQLite + FTS5, no services, no API keys."
 readme = "README.md"
 license = "MIT"
@@ -46,3 +46,4 @@ ignore = ["UP031"]  # %-formatting is used deliberately for log and CLI lines
 
 [tool.ruff.lint.per-file-ignores]
 "src/agent_memo/cli.py" = ["BLE001"]  # hooks and captures must never crash the agent
+"bench/*cases.py" = ["E501"]  # attack text is kept verbatim

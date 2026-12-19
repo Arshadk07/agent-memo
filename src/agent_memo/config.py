@@ -6,6 +6,13 @@ from pathlib import Path
 
 TYPES = ("decision", "preference", "gotcha", "fact", "progress", "todo")
 
+
+def normalize_type(value) -> str:
+    """The one place a note's type is decided. The guard and the store must both use it, so a
+    type the guard checked is exactly the type that gets stored (" Preference" is a preference)."""
+    typ = str(value if value is not None else "fact").strip().lower()
+    return typ if typ in TYPES else "fact"
+
 CONFIG = {
     "stop_min_bytes": 20_000,   # Stop: capture only if the transcript grew by >= this
     "stop_min_secs": 480,       # ...and >= this many seconds since the last capture

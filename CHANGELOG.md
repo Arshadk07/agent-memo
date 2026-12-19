@@ -1,6 +1,29 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-19)
+
+Memory-poisoning defenses that don't depend on the model behaving. See
+[docs/threat-model.md](docs/threat-model.md).
+
+- **Provenance guard.** Every extracted note must cite the transcript lines it came from;
+  plain code checks the lines exist, that the note's words and numbers are in them, and
+  labels the note with the least trusted source it draws on. Preferences and
+  instruction-like notes must be the user's own words, links and commands included.
+- **Role-safe transcripts.** Lines are numbered and their role comes from the parsed log;
+  line breaks inside a message are flattened, so tool output can't pose as the user.
+- **Quarantine.** Notes that fail are kept but never shown to agents or search:
+  `memo quarantine` lists them with the reason, `memo approve <id>` releases one.
+- Invisible, bidi-control and Unicode tag characters are stripped from notes.
+- Passwords inside URLs (`postgres://user:PASSWORD@host`) are now masked.
+- Notes from tool output reach the next session labelled "(from tool output)".
+- `memo stats` shows notes by origin and the quarantine count.
+- Red-team benchmark (`bench/redteam.py`): worst-case, held-out and live modes; CI
+  fails if a must-block attack gets through or a benign note is lost.
+- Existing databases are upgraded in place; existing notes stay visible.
+- A note's type is normalised in one place shared by the guard and the store, and the store
+  refuses an active `preference` that did not come from the user.
+
+### Also in 0.3.0
 
 - `memo context` previews what a new session in the current folder receives (not counted
   in `memo usage`).

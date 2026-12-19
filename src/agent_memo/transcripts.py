@@ -182,12 +182,27 @@ def read_new_lines(path, offset):
     return data[:end].split(b"\n"), offset + end + 1
 
 
-def condense(path, offset, agent=None):
-    """Return (text, new_offset, n_messages) for the part of the transcript after `offset`."""
+LINE_BREAK = " \u23ce "  # "⏎": a line break inside one message
+
+
+def _role_of(label: str) -> str:
+    """'USER' -> user, 'TOOL Bash' -> tool, 'RESULT(error)' -> result."""
+    head = label.split(" ", 1)[0].split("(", 1)[0].lower()
+    return head if head in ("user", "assistant", "tool", "result") else "other"
+
+
+def condense_records(path, offset, agent=None):
+    """Parse the transcript after `offset` into numbered records.
+
+    Returns (records, header, new_offset, n_messages). Each record is
+    {"id", "role", "label", "text"}; `role` comes from the parsed log entry, never from
+    the text, so a tool output that *contains* "USER: ..." can't pass for the user.
+    Line breaks inside a message are flattened, so no message can start a fake line.
+    """
     agent = agent or detect_agent(path)
     reader = READERS[agent]
     raw_lines, new_offset = read_new_lines(path, offset)
-    out, n = [], 0
+    lines, n = [], 0
     first_ts = last_ts = None
     for raw in raw_lines:
         if not raw.strip():
@@ -196,23 +211,61 @@ def condense(path, offset, agent=None):
             d = json.loads(raw)
         except ValueError:
             continue
-        lines, k = reader(d)
-        if not lines:
+        out, k = reader(d)
+        if not out:
             continue
         ts = d.get("timestamp")
         if ts:
             first_ts = first_ts or ts
             last_ts = ts
-        out.extend(lines)
+        lines.extend(out)
         n += k
-    if not out:
-        return "", new_offset, 0
-    text = "\n".join(out)
+    header = "Session window: %s -> %s" % (first_ts or "?", last_ts or "?")
+    return _cap(make_records(lines)), header, new_offset, n
+
+
+def make_records(lines):
+    """Turn "LABEL: text" lines into numbered records with line breaks flattened."""
+    records = []
+    for line in lines:
+        label, _, text = line.partition(": ")
+        text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", LINE_BREAK)
+        records.append({"id": len(records) + 1, "role": _role_of(label), "label": label, "text": text})
+    return records
+
+
+def _cap(records):
+    """Keep the start and the end of a long window, dropping whole records from the middle."""
     cap = CONFIG["max_chars"]
-    if len(text) > cap:
-        head = cap // 4
-        text = text[:head] + "\n...[middle of session omitted]...\n" + text[-(cap - head):]
-    return "Session window: %s -> %s\n\n%s" % (first_ts or "?", last_ts or "?", text), new_offset, n
+    size = lambda r: len(r["label"]) + len(r["text"]) + 8  # noqa: E731
+    if sum(size(r) for r in records) <= cap:
+        return records
+    head, budget = [], cap // 4
+    for r in records:
+        if budget - size(r) < 0:
+            break
+        head.append(r)
+        budget -= size(r)
+    tail, budget = [], cap - cap // 4
+    for r in reversed(records[len(head):]):
+        if budget - size(r) < 0:
+            break
+        tail.append(r)
+        budget -= size(r)
+    return head + [{"id": 0, "role": "other", "label": "...", "text": "[middle of session omitted]"}] + tail[::-1]
+
+
+def render(records, header="") -> str:
+    body = "\n".join("..." if r["id"] == 0 else "[%d] %s: %s" % (r["id"], r["label"], r["text"]) for r in records)
+    return (header + "\n\n" if header else "") + body
+
+
+def condense(path, offset, agent=None):
+    """Return (text, new_offset, n_messages) for the part of the transcript after `offset`."""
+    records, header, new_offset, n = condense_records(path, offset, agent)
+    if not records:
+        return "", new_offset, 0
+    return render(records, header), new_offset, n
 
 
 # --------------------------------------------------------------------------- discovery

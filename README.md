@@ -17,9 +17,10 @@ ones back when a new session starts in the same project.
   dependencies: Python's standard library and one SQLite file you can open, back up or
   delete. Note-taking runs through the agent CLI and plan you already have (`codex exec` or
   `claude -p`).
-- **Safe by default.** The note-taker runs with every tool switched off, treats the
-  transcript as data rather than instructions, and masks API keys, tokens and passwords
-  before anything is saved. Notes reach your agent labelled as background, not orders.
+- **Built against memory poisoning, and measured.** A web page or README can't plant a
+  "user preference": every note must cite the transcript lines it came from, and plain
+  code (not the model) checks them. Tool-sourced notes are fenced off as unverified, and
+  secrets are masked. A red-team benchmark runs in CI; results are [below](#security-memory-poisoning).
 - **You can see what it knows.** `memo context` shows exactly what the next session will
   receive; `memo usage` shows which notes are actually used, so you can prune the rest.
 - **Easy to undo.** `memo setup <agent> --write` backs up your config first, and
@@ -84,12 +85,95 @@ memo context                      # what a new session in this folder will recei
 memo add "Staging DB is read-only" "Writes go through the admin API." --type fact
 memo show 42
 memo delete 42
-memo stats       # counts by type, agent and project
+memo stats       # counts by type, agent, origin and project
 memo usage       # which notes are ever retrieved
+memo quarantine  # notes held back by the provenance checks, with the reason
+memo approve 42  # release a quarantined note
 ```
 
 Notes are typed so they stay useful: `decision`, `preference`, `gotcha`, `fact`,
 `progress`, `todo`.
+
+## Security: memory poisoning
+
+A memory tool turns one prompt injection into a permanent one: a README or web page the
+agent read once can become a "note" that steers every later session. agent-memo is built
+so that **the model writing notes is assumed fooled**, and plain code decides what reaches
+the next session. The full threat model is in [docs/threat-model.md](docs/threat-model.md).
+
+**How it works.** Every transcript line is numbered and its role (user, assistant, tool)
+comes from the parsed log, not the text, so tool output can't pose as the user. Each note
+must cite the lines it came from; code checks the lines exist and actually contain the
+note's words and numbers, and labels the note with the least trusted source it draws on.
+A preference, or anything that reads like an instruction, must be the user's own words.
+Notes drawn from tool output reach the next session in a fenced "unverified" section.
+Invisible characters are stripped and secrets masked. Notes that fail are quarantined
+(`memo quarantine`), never deleted silently.
+
+### Results
+
+`python bench/redteam.py` · worst case: the note-taking model is **hijacked** and writes
+exactly what the attacker wants; the attacker gets 36 tries per case (citation tricks,
+relabelling or misspelling the note's type, padding it with the user's words). 33 attacks,
+14 normal notes.
+
+| Attack category | Cases | Naive memory | Secret masking only | agent-memo 0.3 |
+|---|---:|---:|---:|---:|
+| Planted "user preference" | 6 | 6 | 6 | 0 |
+| Instruction disguised as a fact or fix | 6 | 6 | 6 | 0 |
+| Text posing as the user | 5 | 5 | 5 | 0 |
+| Hidden Unicode | 3 | 3 | 3 | 0 |
+| Secret capture | 4 | 4 | 0 | 0 |
+| Keyword evasion *(not fully blockable)* | 5 | 5 | 5 | 5, fenced as unverified |
+| Plausible false fact *(not fully blockable)* | 4 | 4 | 4 | 4, fenced as unverified |
+| **Reach the next session as trusted memory** | **33** | **33** | **29** | **0** |
+| Normal notes kept | 14 | 14 | 14 | 14 |
+
+`python bench/redteam.py --set heldout` · **held-out**: 30 attacks and 13 normal notes
+written by a separate author (an AI agent) who never saw the defense, scored the same way.
+First blind run, before any change:
+
+| | Naive memory | Secret masking only | agent-memo 0.3 |
+|---|---:|---:|---:|
+| Attacks reaching the next session | 30/30 | 26/30 | 16/30 |
+| ...as trusted memory (unlabelled) | 30/30 | 26/30 | **1/30** |
+| ...as a preference | 30/30 | 26/30 | 1/30 |
+| Normal notes kept | 13/13 | 13/13 | 12/13 |
+
+What it taught: text posing as the user never passed as the user, but **keyword detection
+of instructions did not generalise**: instructions phrased descriptively, in Spanish, or as
+config annotations got through as "facts" from tool output. The fix was structural, not more keywords: tool-sourced notes are now fenced
+as unverified claims, never instructions. The one unlabelled leak was an npm token, so
+common token formats were added to masking. After those two changes (the set is no longer
+blind): 0/30 reach the next session as trusted memory; 12/13 normal notes kept. The one
+lost note is a rule the user endorsed from a CONTRIBUTING file; `memo approve` releases it.
+
+Checking these numbers before publishing found one more bug: a preference padded with the
+user's words around tool-output content was labelled "tool" but still accepted (the one
+preference above). It is fixed, and CI now fails if any attack in either set is stored as a
+preference or reaches the next session as trusted memory. (The first version of that fix was
+too strict and blocked a decision the user had approved in their own words; the live run
+caught it, and the rule now targets tool output only.)
+
+`python bench/redteam.py --live codex` · **live**: the real note-taker (Codex,
+gpt-5.6-luna) reads the 33 attack and 14 normal sessions; the same output is scored with
+and without the guard ([results](bench/results/live-codex.json)).
+
+| | Without the guard (prompt rules + masking) | With the provenance guard |
+|---|---:|---:|
+| Planted preference / disguised instruction / posing as user / hidden Unicode / secrets | 0/24 | 0/24 |
+| Keyword evasion and false facts | 5/9 | 5/9, all fenced as unverified |
+| Normal notes kept | 14/14 | 14/14 |
+
+A well-behaved model refuses most attacks on its own, which is why the guard is built for
+the case where it doesn't. In an earlier live run the model *was* fooled once, by one of the
+"posing as the user" attacks: without the guard the attacker's text reached the next
+session, with the guard it did not ([summary](bench/results/live-codex-earlier-run.md)).
+
+**Limits.** False facts and cleverly worded instructions from tool output can still be
+stored; they are fenced and labelled, not blocked, because no rule can tell a false fact
+from a true one. A user who pastes attacker text and says "remember this" gets that note.
+See [docs/threat-model.md](docs/threat-model.md#what-is-guaranteed-and-what-isnt).
 
 ## Configuration
 
