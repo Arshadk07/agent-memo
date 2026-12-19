@@ -65,7 +65,7 @@ it cites, and tells the next session exactly where each note came from: **what y
   carries one in pieces, or padded with filler characters, is held.
 - **Safe to install and remove.** Setup backs up your config, validates it, only touches
   its own entries, and `--remove` restores it.
-- **Engineered like infrastructure.** 231 tests on Python 3.10 to 3.14, Linux and macOS;
+- **Engineered like infrastructure.** 236 tests on Python 3.10 to 3.14, Linux and macOS;
   type-checked; coverage-gated (95% on the guard); pinned actions; secret scanning; PyPI
   releases from trusted publishing with signed attestations.
 

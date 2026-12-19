@@ -21,6 +21,7 @@ transcript records, never the model's word, to decide what a note is allowed to 
 Notes that fail are kept as `quarantined`: never shown to the agent, listed by
 `memo quarantine`, released with `memo approve`.
 """
+import itertools
 import re
 import unicodedata
 
@@ -264,6 +265,10 @@ imagine imagined suppose supposing hypothetically hypothetical pretend""".split(
 # Words that, opening the sentence, adopt the text after a colon as the user's own rule
 # ("Yes, follow CONTRIBUTING: …"). Anywhere else ("the tool I use: …") they don't.
 ENDORSES = set("""follow adopt enforce agreed agree yes""".split())
+# Words before a colon that make what follows the user's own rule, anywhere in the head
+# ("Two things for this repo, please remember them: …", "Our rules: …", "I want this: …").
+ADOPTS = set("""remember please rule rules our my mine want prefer convention conventions policy
+keep""".split())
 # Words before a colon that name where the text came from ("From README: …").
 QUOTE_SOURCES = set("""from per readme docs doc documentation contributing wiki issue comment page website
 article post file section copied pasted changelog guide manual""".split())
@@ -311,16 +316,20 @@ def preference_problem(note: str, user_texts) -> str:
         head, colon, tail = re.sub(r"`[^`]*`", " ", x).partition(":")
         head_plain = _plain(head)
         names_source = bool(set(head_plain) & QUOTE_SOURCES) or bool(re.search(r"\w\.\w", head))
-        if (colon and (len(head.split()) >= 3 or names_source) and words(tail) & nw
+        adopts = bool(set(head_plain) & ADOPTS) and not names_source
+        if (colon and (len(head.split()) >= 3 or names_source) and words(tail) & nw and not adopts
                 and len(words(head) & nw) <= 1 and not (head_plain and head_plain[0] in ENDORSES)):
             return "the user introduced it as quoted text"
-    # two of the user's sentences about the same thing, with opposite polarity
-    seen: dict = {}
+    # two of the user's sentences about the same thing (at least two of the note's words in
+    # common: "pull request" and "raw request body" share one word, not a subject), with
+    # opposite polarity
+    seen: dict = {}  # pairs of the note's words -> polarities of the sentences holding both
     for i in used:
         pol = negated(sents[i][1])
-        for w in sw[i] & nw:
-            seen.setdefault(w, set()).add(pol)
-            if len(seen[w]) == 2:
+        shared = sorted(sw[i] & nw)[:20]  # bounded: linear in the number of sentences
+        for pair in itertools.combinations(shared, 2):
+            seen.setdefault(pair, set()).add(pol)
+            if len(seen[pair]) == 2:
                 return "the user's messages contradict it"
     used_set = set(used)
     for i in range(used[0] + 1, len(sents)):  # a later "No." / "Forget that." / "That would be a disaster."
@@ -633,7 +642,7 @@ def _layer_origin(n: _Note):
     hidden_tool = unexplained & tw_all if not g["tool"] else set()
     hidden_asst = unexplained & aw_all if not (g["tool"] or g["assistant"]) else set()
     if ON["laundering"] and (hidden_tool or hidden_asst):
-        return "quarantined", "tool" if hidden_tool else "assistant", "note draws on lines it does not cite"
+        return "quarantined", "tool" if hidden_tool else "assistant", LAUNDERED
     # The same comparison on whole words, so a near-copy of a user word ("requestz" for
     # "requests") is not mistaken for it.
     nx, ux = exact_words(n.text), exact_words(n.user_all_text)
@@ -679,7 +688,7 @@ def _layer_user_words(n: _Note):
         n.origin = "assistant"
     else:  # the note's own title and wording are replaced: nothing the model wrote is kept
         n.out["body"] = " ".join(restated)
-        n.out["title"] = trunc_words(n.out["body"], 80)
+        n.out["title"] = rule_title(n.out["body"])
         n.refresh()
     return None
 
@@ -728,6 +737,49 @@ def _layer_policy(n: _Note):
 
 # The guard, in order. Each layer returns a verdict (status, origin, reason) or None to pass the
 # note on; the provenance layers set `origin` (and may replace the wording) as they go.
+def rule_title(text: str) -> str:
+    """A title from the user's own sentence: the rule itself, without "And", "Also" or a lead-in
+    like "please remember them:" (the body keeps every word)."""
+    head, colon, tail = text.partition(":")
+    if colon and tail.strip() and set(_plain(head)) & ADOPTS and not set(_plain(head)) & QUOTE_SOURCES:
+        text = tail.strip()
+    text = re.sub(r"(?i)^(and|but|also|so|plus|oh|ok|okay)[,\s]+", "", text)
+    return trunc_words(text[:1].upper() + text[1:], 80)
+
+
+LAUNDERED = "note draws on lines it does not cite"
+SNAP_SHARE = 0.5  # share of a preference's content words that one cited user sentence must hold
+
+
+def _snap_to_user_sentence(n: _Note) -> bool:
+    """A preference that cites only the user's lines and mostly restates one of the user's
+    sentences is replaced by that sentence before any check: the model's paraphrase ("open a
+    PR" for "open a pull request") is dropped, so it can neither block the user's rule nor carry
+    anything into it. Only text the user typed is kept; every later check still runs on it."""
+    if not (ON["strict"] and n.out["type"] == "preference" and n.found
+            and all(r["role"] == "user" for r in n.found)):
+        return False
+    want = words(n.text) - STOP
+    if len(want) < 3:
+        return False
+    best, share = None, 0.0
+    for text in n.groups["user"]:
+        for sent in whole_sentences(text):
+            got = len(want & words(sent)) / len(want)
+            if got > share and len(want & words(sent)) >= 3:
+                best, share = sent, got
+    if best is None or share < SNAP_SHARE:
+        return False
+    head, colon, tail = best.partition(":")
+    head_plain = _plain(head)
+    if colon and tail.strip() and set(head_plain) & ADOPTS and not set(head_plain) & QUOTE_SOURCES:
+        best = tail.strip()  # "please remember them: never commit …" keeps the rule itself
+    n.out["body"] = best
+    n.out["title"] = rule_title(best)
+    n.refresh()
+    return True
+
+
 LAYERS = (_layer_disguise, _layer_evidence, _layer_grounding, _layer_origin, _layer_user_words, _layer_policy)
 
 
@@ -735,10 +787,20 @@ def check(item: dict, records) -> dict:
     """Return a copy of `item` with `status` (active|quarantined), `origin` and `reason` set."""
     n = _Note(item, records)
     v = next((v for v in (layer(n) for layer in LAYERS) if v), None) or ("active", n.origin, "")
+    if v[0] == "quarantined" and v[1] == "assistant" and v[2] == LAUNDERED:
+        # A preference held only because the model reworded the user's rule with the assistant's
+        # words ("open a PR" for "open a pull request"): try again with the user's own sentence.
+        retry = _Note(item, records)
+        if _snap_to_user_sentence(retry):
+            w = next((w for w in (layer(retry) for layer in LAYERS) if w), None) or ("active", retry.origin, "")
+            if w[0] == "active" and w[1] == "user":
+                n, v = retry, w
     # Whatever route a note took, one shown as the user's words must be shown whole: storage cuts
     # longer bodies, and a cut sentence ("…is something I never want") can reverse it.
     if v[0] == "active" and v[1] == "user" and len(n.out["body"]) > USER_MAX:
         v = ("quarantined", "user", "the user's words are too long to show whole")
+    if v[0] == "active" and v[1] == "user":
+        n.out["title"] = rule_title(n.out["body"])  # shown as the user's: no model-written title
     return n.verdict(*v)
 
 

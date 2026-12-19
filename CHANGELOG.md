@@ -8,6 +8,12 @@ correctness, benchmark-method and first-run review, done twice.
 
 ### Memory
 
+- **Rules you state in passing are kept as yours.** Found in live runs with Codex and Claude
+  Code: "please remember them: never commit directly to main…" was held as a quote, and a
+  note-taker's paraphrase ("open a PR") was held as not yours. Now a lead-in like "please
+  remember:" keeps the rule yours, a paraphrased rule is stored as the sentence you typed, and
+  notes shown as yours are always titled from your own words. Two sentences only contradict
+  each other when they share a subject.
 - **Recall on every request.** A `UserPromptSubmit` hook adds the notes most related to each
   prompt (ranked by match, recency, source and project; never repeated within a session).
   `memo search` uses the same ranking. Re-run `memo setup <agent> --write` to add the hook;

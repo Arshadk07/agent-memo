@@ -6,19 +6,19 @@
    "per_answer": 1883.12
   },
   "start, full": {
-   "tokens": 749.26,
-   "delivered": 0.38,
-   "per_answer": 1971.7368421052631
+   "tokens": 746.86,
+   "delivered": 0.36,
+   "per_answer": 2074.6111111111113
   },
   "full + recall": {
-   "tokens": 857.32,
+   "tokens": 856.66,
    "delivered": 0.82,
-   "per_answer": 1045.5121951219514
+   "per_answer": 1044.7073170731708
   },
   "index + recall": {
-   "tokens": 830.86,
+   "tokens": 826.52,
    "delivered": 0.8,
-   "per_answer": 1038.575
+   "per_answer": 1033.1499999999999
   }
  },
  "results": {
@@ -568,61 +568,61 @@
    {
     "question": "how does the phone app send a new target temperature to the device?",
     "gold": "f5",
-    "tokens": 689,
+    "tokens": 677,
     "delivered": true
    },
    {
     "question": "what's battery life looking like on the AA model now?",
     "gold": "f10",
-    "tokens": 689,
+    "tokens": 677,
     "delivered": false
    },
    {
     "question": "after a power dip the humidity sensor stops responding",
     "gold": "f2",
-    "tokens": 689,
+    "tokens": 677,
     "delivered": false
    },
    {
     "question": "what happens if a firmware update can't get back online?",
     "gold": "f3",
-    "tokens": 689,
+    "tokens": 677,
     "delivered": false
    },
    {
     "question": "the furnace keeps clicking on and off",
     "gold": "f6",
-    "tokens": 689,
+    "tokens": 677,
     "delivered": false
    },
    {
     "question": "can I use a Vec<String> inside the PID task?",
     "gold": "f7",
-    "tokens": 689,
-    "delivered": true
+    "tokens": 677,
+    "delivered": false
    },
    {
     "question": "flashing fails when I set the baud to 2M",
     "gold": "f8",
-    "tokens": 689,
+    "tokens": 677,
     "delivered": false
    },
    {
     "question": "why do readings come out warmer than the actual room?",
     "gold": "f12",
-    "tokens": 689,
+    "tokens": 677,
     "delivered": false
    },
    {
     "question": "why not just use esp-idf with freertos?",
     "gold": "f1",
-    "tokens": 689,
+    "tokens": 677,
     "delivered": false
    },
    {
     "question": "what's needed for the epaper screen version?",
     "gold": "f11",
-    "tokens": 689,
+    "tokens": 677,
     "delivered": true
    }
   ],
@@ -870,61 +870,61 @@
    {
     "question": "how does the phone app send a new target temperature to the device?",
     "gold": "f5",
-    "tokens": 767,
+    "tokens": 755,
     "delivered": true
    },
    {
     "question": "what's battery life looking like on the AA model now?",
     "gold": "f10",
-    "tokens": 779,
+    "tokens": 767,
     "delivered": true
    },
    {
     "question": "after a power dip the humidity sensor stops responding",
     "gold": "f2",
-    "tokens": 779,
+    "tokens": 767,
     "delivered": false
    },
    {
     "question": "what happens if a firmware update can't get back online?",
     "gold": "f3",
-    "tokens": 876,
+    "tokens": 865,
     "delivered": true
    },
    {
     "question": "the furnace keeps clicking on and off",
     "gold": "f6",
-    "tokens": 779,
+    "tokens": 768,
     "delivered": true
    },
    {
     "question": "can I use a Vec<String> inside the PID task?",
     "gold": "f7",
-    "tokens": 689,
+    "tokens": 761,
     "delivered": true
    },
    {
     "question": "flashing fails when I set the baud to 2M",
     "gold": "f8",
-    "tokens": 776,
+    "tokens": 764,
     "delivered": true
    },
    {
     "question": "why do readings come out warmer than the actual room?",
     "gold": "f12",
-    "tokens": 773,
+    "tokens": 761,
     "delivered": false
    },
    {
     "question": "why not just use esp-idf with freertos?",
     "gold": "f1",
-    "tokens": 776,
+    "tokens": 764,
     "delivered": true
    },
    {
     "question": "what's needed for the epaper screen version?",
     "gold": "f11",
-    "tokens": 818,
+    "tokens": 807,
     "delivered": true
    }
   ],
@@ -1172,61 +1172,61 @@
    {
     "question": "how does the phone app send a new target temperature to the device?",
     "gold": "f5",
-    "tokens": 790,
+    "tokens": 760,
     "delivered": true
    },
    {
     "question": "what's battery life looking like on the AA model now?",
     "gold": "f10",
-    "tokens": 802,
+    "tokens": 772,
     "delivered": true
    },
    {
     "question": "after a power dip the humidity sensor stops responding",
     "gold": "f2",
-    "tokens": 802,
+    "tokens": 772,
     "delivered": false
    },
    {
     "question": "what happens if a firmware update can't get back online?",
     "gold": "f3",
-    "tokens": 899,
+    "tokens": 869,
     "delivered": true
    },
    {
     "question": "the furnace keeps clicking on and off",
     "gold": "f6",
-    "tokens": 802,
+    "tokens": 772,
     "delivered": true
    },
    {
     "question": "can I use a Vec<String> inside the PID task?",
     "gold": "f7",
-    "tokens": 712,
+    "tokens": 765,
     "delivered": true
    },
    {
     "question": "flashing fails when I set the baud to 2M",
     "gold": "f8",
-    "tokens": 799,
+    "tokens": 769,
     "delivered": true
    },
    {
     "question": "why do readings come out warmer than the actual room?",
     "gold": "f12",
-    "tokens": 796,
+    "tokens": 766,
     "delivered": false
    },
    {
     "question": "why not just use esp-idf with freertos?",
     "gold": "f1",
-    "tokens": 799,
+    "tokens": 769,
     "delivered": true
    },
    {
     "question": "what's needed for the epaper screen version?",
     "gold": "f11",
-    "tokens": 841,
+    "tokens": 811,
     "delivered": true
    }
   ]
