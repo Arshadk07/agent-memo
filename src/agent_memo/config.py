@@ -3,6 +3,7 @@ locations with environment variables at any time."""
 import os
 import shutil
 from pathlib import Path
+from typing import Any
 
 TYPES = ("decision", "preference", "gotcha", "fact", "progress", "todo")
 
@@ -13,7 +14,7 @@ def normalize_type(value) -> str:
     typ = str(value if value is not None else "fact").strip().lower()
     return typ if typ in TYPES else "fact"
 
-CONFIG = {
+CONFIG: dict[str, Any] = {
     "stop_min_bytes": 20_000,   # Stop: capture only if the transcript grew by >= this
     "stop_min_secs": 480,       # ...and >= this many seconds since the last capture
     "force_min_bytes": 1_500,   # PreCompact/SessionEnd: capture if it grew by >= this
@@ -23,6 +24,9 @@ CONFIG = {
     "inject_project": 12,       # project observations injected at SessionStart
     "inject_global": 6,         # cross-project preferences injected
     "inject_days": 90,
+    "context_style": "index",   # session start: "index" (titles + the user's words) or "full"
+    "index_sessions": True,     # keep what the user and agent said, for `memo search --sessions`
+    "session_days": 365,        # and drop it after this many days
     "recall_per_prompt": 3,     # related notes added to each prompt (0 turns it off)
     "context_tokens": 1500,     # most memory a session starts with (approximate tokens)
     "prompt_tokens": 300,       # most memory added to one prompt

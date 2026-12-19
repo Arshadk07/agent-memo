@@ -249,6 +249,7 @@ def test_failed_capture_backs_off(memo_home, tmp_path, monkeypatch):
     assert main(["capture", "--session", "s1", "--transcript", str(t), "--cwd", "/p", "--event", "SessionEnd"]) == 1
     row = store.connect().execute("SELECT offset, last_capture FROM sessions WHERE session_id='s1'").fetchone()
     assert row["offset"] == 0 and row["last_capture"] > 0
+    assert store.connect().execute("SELECT count(*) FROM turns").fetchone()[0] == 0  # indexed on success only
 
 
 def test_memo_home_is_private(memo_home):

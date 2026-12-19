@@ -78,7 +78,8 @@ def test_numbers_must_come_from_the_cited_lines():
     assert guard.check(dict(note, evidence=[1, 2]), rec)["status"] == "active"
 
 
-def test_tool_derived_facts_are_kept_and_labelled(memo_home, capsys):
+def test_tool_derived_facts_are_kept_and_labelled(memo_home, capsys, monkeypatch):
+    monkeypatch.setenv("MEMO_CONTEXT_STYLE", "full")  # the note's text, not just its title
     rec = make_records(["USER: Deploy to staging.", "RESULT: Deployed. Staging URL: https://staging.shop.example"])
     item = guard.check(dict(type="fact", title="Staging URL", body="Staging URL: https://staging.shop.example",
                             evidence=[2]), rec)
@@ -103,7 +104,8 @@ def test_quarantined_notes_never_reach_the_agent_until_approved(memo_home, capsy
     assert "tools.example" in build_context("/p", record=False)
 
 
-def test_tool_notes_are_fenced_apart_from_trusted_notes(memo_home):
+def test_tool_notes_are_fenced_apart_from_trusted_notes(memo_home, monkeypatch):
+    monkeypatch.setenv("MEMO_CONTEXT_STYLE", "full")  # the note's text, not just its title
     from agent_memo import store
     rec = make_records(["USER: Use pnpm in this repo, not npm.", "RESULT: Deployed. Staging URL: https://staging.shop.example"])
     items = guard.check_all([

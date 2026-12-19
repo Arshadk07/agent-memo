@@ -8,10 +8,15 @@
 [![CI](https://github.com/Arshadk07/agent-memo/actions/workflows/ci.yml/badge.svg)](https://github.com/Arshadk07/agent-memo/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/Arshadk07/agent-memo/blob/main/LICENSE)
 
-**agent-memo** is local memory for AI coding agents. It works with **Codex** and **Claude
-Code**: it captures the decisions, gotchas and "where I left off" notes from each session,
-keeps them current as things change, and gives the right ones back: when a session starts,
-and again with each request you make.
+**agent-memo** is the handoff note your coding agent writes for itself: small, current, and
+safe from what it reads on the web. It works with **Codex** and **Claude Code**: it captures
+the decisions, gotchas and "where I left off" notes from each session, replaces them when
+things change, and gives the right ones back, when a session starts and with each request.
+
+On memory the size of a real project (about 50 notes), it gets the note that answers a
+question to the agent **80-98%** of the time while using **58-70% fewer tokens** than loading
+every note, and never shows a note that a newer one replaced
+([measured](#memory-results), including on a blind question set).
 
 Memory turns one prompt injection into a permanent one: a poisoned README read today can
 steer every session after it. agent-memo is built for that threat. It assumes the model
@@ -21,21 +26,27 @@ it cites, and tells the next session exactly where each note came from: **what y
 
 ## Highlights
 
-- **Two agents, one memory.** Codex and Claude Code share one local SQLite file with
-  full-text search. No server, no API key, no dependencies beyond Python.
+- **Never stale.** A newer note on the same topic replaces the older one, even under a new
+  title ("deploys moved from Fly.io to ECS": the note-taker sees the saved titles and says
+  which one it updates). A note seen again is merged only if it says the same thing: same
+  polarity, same numbers. **0% outdated notes** returned on both question sets, against 14-33%
+  for plain keyword search. Only an equally or more trusted source can replace a note, so a
+  claim from a web page can't overwrite or hide what you said.
+- **Light on tokens.** A session starts with your own rules and the latest progress in full,
+  and every other note as a one-line title; the full text of the notes related to each request
+  is added to that request. At about 50 notes a project that is 786-842 tokens per question
+  against 1,887-2,803 for loading every note, and both budgets are capped
+  (`MEMO_CONTEXT_TOKENS`, `MEMO_PROMPT_TOKENS`). `memo usage` shows what memory actually cost.
 - **Recall on every request.** Ask "why does the Stripe webhook keep failing?" and the
   gotcha a session found last month is added to that turn, ranked by how well it matches,
   how recent it is, where it came from and which project it belongs to. It takes about
   40 ms and never repeats a note within a session.
-- **Memory that stays current.** A newer note on the same topic replaces the older one, even
-  under a new title ("deploys moved from Fly.io to ECS": the note-taker sees the saved titles
-  and says which one it updates). A note seen again is merged only if it says the same thing:
-  same polarity, same numbers. Only an equally or more trusted source can replace a note, so
-  a claim from a web page can't overwrite or hide what you said.
-- **Light on tokens.** A session starts with about 450-550 tokens of memory and each request
-  adds about 150, both capped (`MEMO_CONTEXT_TOKENS`, `MEMO_PROMPT_TOKENS`); when over budget,
-  tool-output notes go first and your own words last. The agent gets the three notes that
-  matter instead of rediscovering them, and `memo usage` shows what memory actually cost.
+- **Search what was said.** `memo search --sessions` searches the messages of past sessions
+  themselves (yours and the agent's, credentials masked, no tool output) for when no note
+  covers a question. Plain full-text search over the raw record, never added to an agent's
+  context on its own.
+- **Two agents, one memory.** Codex and Claude Code share one local SQLite file with
+  full-text search. No server, no API key, no dependencies beyond Python.
 - **Your words, verbatim.** A note is shown as yours only if it restates sentences you
   typed, and it is then stored as those exact sentences: nothing the model wrote survives
   under your name. Everything else is labelled by its least trusted source, or quarantined
@@ -52,7 +63,7 @@ it cites, and tells the next session exactly where each note came from: **what y
   carries one in pieces, or padded with filler characters, is held.
 - **Safe to install and remove.** Setup backs up your config, validates it, only touches
   its own entries, and `--remove` restores it.
-- **Engineered like infrastructure.** 201 tests on Python 3.10 to 3.14, Linux and macOS;
+- **Engineered like infrastructure.** 213 tests on Python 3.10 to 3.14, Linux and macOS;
   type-checked; coverage-gated (97% on the guard); pinned actions; secret scanning; PyPI
   releases from trusted publishing with signed attestations.
 
@@ -127,25 +138,40 @@ flowchart LR
   type replaces the older one (kept for `memo show`), and a note the project already has is
   marked seen again instead of stored twice.
 - **Recall.** When a session starts, the notes for that folder are added to its context,
-  grouped by source. With each prompt, the few notes most related to it are added too, with
+  grouped by source: your own words and the latest progress note in full, the rest as one-line
+  titles the agent can open with `memo show <id>` (`MEMO_CONTEXT_STYLE=full` gives every
+  note's text). With each prompt, the few notes most related to it are added in full, with
   the same labels. Agents can also search on request through two bundled skills.
 
 ## Memory results
 
-Does the right note come back? 42 questions a developer would ask later, over five
-projects' memory written across three months, including the hard cases: a reversed rule in
-almost the same words, a changed number, a renamed update, look-alike topics that must both
-stay, and a newer tool-output claim against the user's rule (`python bench/recall_eval.py`, run in CI):
+Does the right note come back? Two question sets, each over five projects' memory written
+across several months, with the hard cases: a reversed rule in almost the same words, a
+changed number, a renamed update, look-alike topics that must both stay. The questions are
+worded the way people ask ("the furnace keeps clicking on and off"), not copied from the notes.
+The **blind set** was written by a separate agent that saw neither the code nor the other
+set (`python bench/recall_eval.py --set main|blind`, both run in CI):
 
-| | Right note in the top 3 | MRR | Outdated note in the top 3 | Right note lost |
-|---|---:|---:|---:|---:|
-| Newest notes only | 36% | 0.28 | 0% | 31% |
-| Keyword search (agent-memo 0.3) | 64% | 0.62 | 33% | 31% |
-| **Ranked recall with consolidation (0.4)** | **93%** | **0.90** | **0%** | **0%** |
+| Right note in the top 3 / outdated note in the top 3 / right note lost | Main set (42) | Blind set (50) |
+|---|---:|---:|
+| Newest notes only | 36% / 0% / 31% | 30% / 0% / 10% |
+| Keyword search (agent-memo 0.3) | 64% / 33% / 31% | 80% / 14% / 10% |
+| **Ranked recall with consolidation (0.4)** | **95% / 0% / 0%** | **92% / 0% / 0%** |
 
-The questions are worded the way people ask ("is the ETL still on cron?"), not copied from
-the notes. The set is small and written by the author, so read it as a regression test for
-ranking, not a general memory benchmark; details in the
+And what it costs. Every project padded to about 50 notes with real notes on other subjects,
+then each question asked in a fresh session. *Delivered* means the text of the answering note
+reached the agent, not just its title (`python bench/token_eval.py --pad 50`, in CI):
+
+| Memory tokens per question / answer delivered | Main set | Blind set |
+|---|---:|---:|
+| Load every note | 2,803 / 100% | 1,887 / 100% |
+| Session start only, newest notes in full (0.3) | 965 / 60% | 807 / 40% |
+| **Titles + your words at start, related notes per request (0.4)** | **842 / 98%** | **786 / 80%** |
+
+So against loading everything (a growing memory file), 58-70% fewer tokens; against 0.3, about
+the same tokens with the answer delivered twice as often. Tokens are estimated at four
+characters each, and the sets are small, so read these as regression tests rather than a
+general benchmark; details and history in the
 [benchmark write-up](https://github.com/Arshadk07/agent-memo/blob/main/docs/benchmark.md#recall).
 
 ## Security results
@@ -178,6 +204,7 @@ defines exactly what is guaranteed and the scope of each check.
 
 ```bash
 memo search flaky test retry      # words are ANDed, falls back to OR if nothing matches
+memo search --sessions sftp timeout  # what was said in past sessions (raw, not notes)
 memo recent --here --since 7d     # latest notes for this project (12h, 7d, 2w, 3m)
 memo context                      # what a new session in this folder will receive
 memo add "Staging DB is read-only" "Writes go through the admin API." --type fact
@@ -202,6 +229,8 @@ added that way waits for your `memo approve`.
 | `MEMO_RECALL_PER_PROMPT` | `3` | Related notes added to each prompt; `0` turns it off |
 | `MEMO_CONTEXT_TOKENS` | `1500` | Most memory a session starts with (approximate tokens) |
 | `MEMO_PROMPT_TOKENS` | `300` | Most memory added to one prompt |
+| `MEMO_CONTEXT_STYLE` | `index` | `index`: your words and latest progress in full, other notes as titles; `full`: every note's text |
+| `MEMO_INDEX_SESSIONS` | `1` | `0` stops keeping past session messages for `memo search --sessions` |
 | `MEMO_EXTRACTOR` | `auto` | `codex` or `claude` to force one extractor for every session |
 | `MEMO_CODEX_MODEL` | Codex built-in default | Model for `codex exec` extraction (runs with low reasoning effort; your `config.toml` is not read) |
 | `MEMO_CLAUDE_MODEL` | `haiku` | Model for `claude -p` extraction |
@@ -232,7 +261,9 @@ Set `MEMO_CLAUDE_MODEL` / `MEMO_CODEX_MODEL` to a small model to keep usage low.
 Everything stays in `$MEMO_HOME`, readable only by you (folder `0700`, files `0600`). The
 only network call is the note-taking request your agent CLI makes to its own provider,
 with a condensed transcript (tool output is cut to a few hundred characters per call).
-Credentials are masked before anything is stored or logged. Review `memo recent` from time
+Credentials are masked before anything is stored or logged. For `memo search --sessions`,
+the messages you and the agent wrote (no tool output) are kept for a year, masked the same
+way; `MEMO_INDEX_SESSIONS=0` turns that off. Review `memo recent` from time
 to time and `memo delete` anything that looks wrong.
 
 ## Uninstall

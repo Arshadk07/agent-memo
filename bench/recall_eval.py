@@ -28,12 +28,24 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
 sys.path.insert(0, HERE)
 
-from recall_cases import PROJECTS, QUERIES  # noqa: E402
+import importlib  # noqa: E402
 
 from agent_memo import recall, store  # noqa: E402
 
 SYSTEMS = ("latest notes", "0.3 search", "0.4 recall")
 BAR = {"hit3": 0.85, "stale3": 0.0, "lost": 0.0}  # --check: 0.4 recall must reach these
+
+
+PROJECTS: dict = {}
+QUERIES: list = []
+
+
+def load(name: str) -> None:
+    """The case set: `recall_cases` (written with the code) or `recall_cases_blind` (written by a
+    separate agent that never saw the code or the other set, and not tuned against)."""
+    global PROJECTS, QUERIES
+    mod = importlib.import_module(name)
+    PROJECTS, QUERIES = mod.PROJECTS, mod.QUERIES
 
 
 def build(consolidate: bool):
@@ -101,7 +113,9 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="fail if 0.4 recall misses the bar")
     ap.add_argument("--json", help="write per-question results here")
     ap.add_argument("-v", "--verbose", action="store_true", help="list the questions 0.4 recall misses")
+    ap.add_argument("--set", default="main", choices=("main", "blind"), help="which case set to score")
     args = ap.parse_args(argv)
+    load("recall_cases" if args.set == "main" else "recall_cases_blind")
     results = run()
     s = summary(results)
     print("Recall on %d questions over %d notes in %d projects\n" % (

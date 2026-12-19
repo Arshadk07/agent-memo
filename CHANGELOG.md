@@ -18,9 +18,18 @@ correctness, benchmark-method and first-run review, done twice.
   again is merged only if it has the same polarity and numbers. Only an equally or more trusted
   source can replace a note, and a note from an unknown source is never replaced. A fact and a
   decision may share a title.
-- **Per-prompt recall resists planted notes.** It stays in the current project (plus the
-  user's preferences), adds at most one tool-output note, and only when the prompt is about
-  most of it.
+- **Per-prompt recall resists planted notes.** It stays in the current project (the user's
+  preferences from other projects only fill free slots), adds at most one tool-output note,
+  and only when the prompt covers enough of its text or its title.
+- **Titles first at session start.** The user's own words and the latest progress note in
+  full, every other note as a one-line title (`memo show <id>` opens it); notes related to a
+  request arrive in full with it. `MEMO_CONTEXT_STYLE=full` restores full text.
+- **`memo search --sessions`** searches past session messages (the user's and the agent's,
+  credentials masked, no tool output, kept a year; `MEMO_INDEX_SESSIONS=0` turns it off) for
+  when no note covers a question. Never added to an agent's context on its own.
+- **Token benchmark** (`bench/token_eval.py --pad 50`, in CI): at about 50 notes a project,
+  842 / 786 tokens per question with the answer delivered 98% / 80% (main / blind set),
+  against 2,803 / 1,887 tokens for loading every note and 60% / 40% delivered for 0.3.
 - **Grounding:** a full date in a note must be in the cited lines or within a week of the
   capture, and a bare number is no longer supported by a longer version number ("3" by
   "boto 3.34").
@@ -30,7 +39,9 @@ correctness, benchmark-method and first-run review, done twice.
 - **Windows.** Project matching understands backslash paths, and background captures detach
   on Windows. A separate Windows workflow runs the tests there.
 - **Recall benchmark** (`bench/recall_eval.py`, in CI, 42 questions including the hard cases from
-  the third blind review): 93% Hit@3, 0% stale and 0% lost, against 64%, 33% and 31% for 0.3.
+  the third blind review): 95% Hit@3, 0% stale and 0% lost, against 64%, 33% and 31% for 0.3.
+  On a blind set of 50 questions written without sight of the code: 92%, 0% and 0%, against
+  80%, 14% and 10%.
 
 ### Security
 

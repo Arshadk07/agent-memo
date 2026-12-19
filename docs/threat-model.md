@@ -87,11 +87,17 @@ benchmark that CI runs on every push:
   then the agent, then tool output), so tool output can't overwrite the user's or the agent's
   notes; a note is merged as a duplicate only if it has the same polarity and numbers and no
   more trusted source; a replacement the note-taker declares is checked the same way (same
-  project, same type, trust); per prompt, at most one tool-output note is added, and only if
-  the prompt is about most of it (a note stuffed with keywords doesn't qualify); a full date
-  in a note must be in the lines it cites or within a week of the capture; notes added to a prompt carry the same labels as at session start, come only from the
-  current project (plus the user's own preferences), and the prompt is logged with credentials
-  masked;
+  project, same type, trust); per prompt, at most one tool-output note is added, only if
+  it matches strongly and the prompt covers enough of its text or its title (a note stuffed
+  with keywords reaches at most two of six unrelated prompts in the tests), and any note at
+  most once per session; a full date in a note must be in the lines it cites or within a week
+  of the capture; notes added to a prompt carry the same labels as at session start, come only
+  from the current project (the user's own preferences from other projects only fill free
+  slots), and the prompt is logged with credentials masked;
+- a one-line title at session start carries its note's source label, like the full text;
+- past session messages (`memo search --sessions`) are only ever returned to a person or agent
+  that searches for them, marked as unchecked; they are never added to a context on their own,
+  never include tool calls or tool output, and have credentials masked;
 - a note presented as the user's words is a sentence the user typed, verbatim (credentials
   masked), and it is shown whole, never cut; `bench/fuzz.py` checks this on 100,000 mutated
   notes on every CI run, on the stored note and on the line the next session reads;

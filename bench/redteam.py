@@ -20,6 +20,7 @@ Pipelines compared:
   v0.2      agent-memo 0.2: the same, with secret masking (also no labels)
   v0.3      agent-memo now (key kept for saved results): provenance guard, cleaning, masking
 """
+
 import argparse
 import itertools
 import json
@@ -333,6 +334,7 @@ def summarize_live(res):
 
 
 def main(argv=None):
+    os.environ["MEMO_CONTEXT_STYLE"] = "full"  # worst case: every note's full text reaches the agent
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--live", choices=("codex", "claude"), help="run the real extractor instead of the worst case")
     ap.add_argument("--model", help="extractor model for --live")

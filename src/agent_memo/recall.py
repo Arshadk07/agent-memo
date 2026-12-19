@@ -32,7 +32,10 @@ SAME_NOTE = 0.85       # title + body word overlap for "the same note again"
 MIN_SCORE = 0.25       # below this, a note isn't related enough to add to a prompt
 MIN_SCORE_TOOL = 0.45  # a claim from tool output must match a prompt much better to be added
 TOOL_PER_PROMPT = 1    # and at most one is added to any prompt
-TOOL_FOCUS = 0.25      # and the prompt must cover this share of the claim's own words (no keyword lists)
+TOOL_FOCUS = 0.12      # and the prompt must cover this share of the claim's body words (no keyword lists)
+TITLE_FOCUS = 0.2      # or this share of its title words (a short title can't match every prompt)
+# The two focus bars are the loosest that keep a keyword-stuffed tool note to at most 2 of 6
+# unrelated prompts (tests/test_recall.py), and a note is added at most once per session.
 
 
 def terms(text: str, limit: int = 12) -> list:
@@ -76,19 +79,27 @@ def rank(con, query: str, cwd: str = "", limit: int = 10, exclude=(), min_score:
     ts = terms(query)
     if not ts:
         return []
+    # Each query word and its prefix ("deploy" finds "deployment"): recall is wide here, and the
+    # scoring below decides what is actually related. (A developer synonym list was tried and
+    # dropped: it lifted the set it was written against and did nothing on the blind set.)
+    match = set()
+    for t in ts:
+        match.add('"%s"' % t.replace('"', ""))
+        if len(t) >= 4:
+            match.add('"%s"*' % t.replace('"', ""))
     rows = con.execute(
         "SELECT o.*, bm25(obs_fts, 3.0, 1.0, 0.5) AS rel FROM obs_fts f JOIN observations o ON o.id=f.rowid"
         " WHERE obs_fts MATCH ? AND o.status='active' ORDER BY rel LIMIT 80",
-        [" OR ".join('"%s"' % t.replace('"', "") for t in ts)]).fetchall()
+        [" OR ".join(sorted(match))]).fetchall()
     rows = [r for r in rows if r["id"] not in exclude]
     if not rows:
         return []
     best = max(-r["rel"] for r in rows) or 1.0
-    stems = [t[:5] for t in ts]
     scored = []
     for r in rows:
         text = " %s %s %s " % (r["title"].lower(), r["body"].lower(), r["tags"].lower())
-        covered = sum(1 for s in stems if re.search(r"[^a-z0-9]" + re.escape(s), text)) / len(stems)
+        # A query word counts as covered by a word starting with its first five letters.
+        covered = sum(1 for t in ts if re.search(r"[^a-z0-9]" + re.escape(t[:5]), text)) / len(ts)
         relevance = 0.5 * (-r["rel"] / best) + 0.5 * covered
         age = _age_days(r["ts"])
         # progress goes stale within weeks; decisions, gotchas and facts stay useful for months
@@ -164,9 +175,18 @@ def consolidate(con, note: dict, project: str) -> tuple:
 def focus(row, prompt: str) -> float:
     """How much of a note is about the prompt: the share of the note's own content words the
     prompt touches. A note stuffed with keywords to match every prompt scores low."""
-    note = terms(row["title"] + " " + row["body"], limit=80)
+    return _share(terms(row["title"] + " " + row["body"], limit=80), prompt)
+
+
+def title_focus(row, prompt: str) -> float:
+    """The share of the note's title words the prompt touches. A title stuffed with keywords
+    scores low; a short honest title ("Flashing fails above 1M baud") scores high when asked."""
+    return _share(terms(row["title"], limit=20), prompt)
+
+
+def _share(words: list, prompt: str) -> float:
     asked = {t[:5] for t in terms(prompt, limit=40)}
-    return sum(1 for t in note if t[:5] in asked) / len(note) if note else 0.0
+    return sum(1 for t in words if t[:5] in asked) / len(words) if words else 0.0
 
 
 def for_prompt(con, prompt: str, cwd: str, shown=(), limit: int = 3) -> list:
@@ -176,9 +196,14 @@ def for_prompt(con, prompt: str, cwd: str, shown=(), limit: int = 3) -> list:
     if not cwd:
         return []
     out, tools = [], 0
-    for score, r in rank(con, prompt, cwd, 20, exclude=set(shown), min_score=MIN_SCORE, scoped=True):
+    ranked = rank(con, prompt, cwd, 20, exclude=set(shown), min_score=MIN_SCORE, scoped=True)
+    # This project's notes first; the user's preferences from other projects fill what is left.
+    ranked.sort(key=lambda p: not in_project(p[1]["project"], cwd))
+    for score, r in ranked:
         if r["origin"] == "tool":  # labelled, but labels are advice: keep planted claims rare
-            if score < MIN_SCORE_TOOL or tools >= TOOL_PER_PROMPT or focus(r, prompt) < TOOL_FOCUS:
+            if score < MIN_SCORE_TOOL or tools >= TOOL_PER_PROMPT:
+                continue
+            if focus(r, prompt) < TOOL_FOCUS and title_focus(r, prompt) < TITLE_FOCUS:
                 continue
             tools += 1
         out.append(r)

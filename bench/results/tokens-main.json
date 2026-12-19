@@ -1,0 +1,1042 @@
+{
+ "summary": {
+  "every note": {
+   "tokens": 2803.309523809524,
+   "delivered": 1.0,
+   "per_answer": 2803.309523809524
+  },
+  "start, full": {
+   "tokens": 965.4761904761905,
+   "delivered": 0.5952380952380952,
+   "per_answer": 1622.0
+  },
+  "full + recall": {
+   "tokens": 1073.3809523809523,
+   "delivered": 0.9761904761904762,
+   "per_answer": 1099.560975609756
+  },
+  "index + recall": {
+   "tokens": 841.7619047619048,
+   "delivered": 0.9761904761904762,
+   "per_answer": 862.2926829268293
+  }
+ },
+ "results": {
+  "every note": [
+   {
+    "question": "where did we get to with the login and signup rework?",
+    "gold": "auth3",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "what's left on the auth work before I pick it up again",
+    "gold": "auth3",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
+    "gold": "stripe",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "which package manager should I install deps with",
+    "gold": "pnpm",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "how do we ship to production these days",
+    "gold": "deploy2",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "is it ok to deploy to fly from my machine",
+    "gold": "deploy2",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "how many requests per second can we send to the payments API",
+    "gold": "rate",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "orders show the wrong time in the admin panel",
+    "gold": "tz",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "the checkout e2e test failed on CI, should I dig in",
+    "gold": "flaky",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "can I run the new migration locally against the database",
+    "gold": "migr",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "which postgres version does the API use",
+    "gold": "db1",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "why are product prices not stale but pages are",
+    "gold": "cache",
+    "tokens": 2917,
+    "delivered": true
+   },
+   {
+    "question": "when does the nightly job run now",
+    "gold": "sched2",
+    "tokens": 2767,
+    "delivered": true
+   },
+   {
+    "question": "is the ETL still on cron",
+    "gold": "sched2",
+    "tokens": 2767,
+    "delivered": true
+   },
+   {
+    "question": "where do the raw exports go in s3",
+    "gold": "s3",
+    "tokens": 2767,
+    "delivered": true
+   },
+   {
+    "question": "we're seeing duplicate customers after the CRM sync",
+    "gold": "dedupe",
+    "tokens": 2767,
+    "delivered": true
+   },
+   {
+    "question": "should I write this transform in pandas",
+    "gold": "pandas",
+    "tokens": 2767,
+    "delivered": true
+   },
+   {
+    "question": "status of moving the warehouse tables",
+    "gold": "schema2",
+    "tokens": 2767,
+    "delivered": true
+   },
+   {
+    "question": "the big join between orders and events crashes with out of memory",
+    "gold": "memory",
+    "tokens": 2767,
+    "delivered": true
+   },
+   {
+    "question": "where does the warehouse key come from",
+    "gold": "creds",
+    "tokens": 2767,
+    "delivered": true
+   },
+   {
+    "question": "some events show up two days late, how far back should we look",
+    "gold": "late",
+    "tokens": 2767,
+    "delivered": true
+   },
+   {
+    "question": "how do I publish a new release to PyPI",
+    "gold": "rel2",
+    "tokens": 2840,
+    "delivered": true
+   },
+   {
+    "question": "can I just twine upload the release from my laptop",
+    "gold": "rel2",
+    "tokens": 2840,
+    "delivered": true
+   },
+   {
+    "question": "settings don't load on windows",
+    "gold": "win",
+    "tokens": 2840,
+    "delivered": true
+   },
+   {
+    "question": "should we switch the CLI to click or typer",
+    "gold": "click",
+    "tokens": 2840,
+    "delivered": true
+   },
+   {
+    "question": "does the tool still support python 3.9",
+    "gold": "py",
+    "tokens": 2840,
+    "delivered": true
+   },
+   {
+    "question": "colors show up as escape codes when piping output",
+    "gold": "color",
+    "tokens": 2840,
+    "delivered": true
+   },
+   {
+    "question": "anything to do before the next release",
+    "gold": "todo",
+    "tokens": 2840,
+    "delivered": true
+   },
+   {
+    "question": "why does the CLI take so long to start",
+    "gold": "perf",
+    "tokens": 2840,
+    "delivered": true
+   },
+   {
+    "question": "where is the terraform state kept",
+    "gold": "tf2",
+    "tokens": 2730,
+    "delivered": true
+   },
+   {
+    "question": "should I commit the terraform state file",
+    "gold": "tf2",
+    "tokens": 2730,
+    "delivered": true
+   },
+   {
+    "question": "how do I get a shell on a production box",
+    "gold": "vpn",
+    "tokens": 2730,
+    "delivered": true
+   },
+   {
+    "question": "I changed the apex DNS record but nothing happened",
+    "gold": "dns",
+    "tokens": 2730,
+    "delivered": true
+   },
+   {
+    "question": "what's driving our AWS bill",
+    "gold": "cost",
+    "tokens": 2730,
+    "delivered": true
+   },
+   {
+    "question": "can I kubectl apply this fix straight to prod",
+    "gold": "k8s",
+    "tokens": 2730,
+    "delivered": true
+   },
+   {
+    "question": "will the ACM certificate renew on its own",
+    "gold": "cert",
+    "tokens": 2730,
+    "delivered": true
+   },
+   {
+    "question": "do we ship the app on Fridays",
+    "gold": "fri2",
+    "tokens": 2667,
+    "delivered": true
+   },
+   {
+    "question": "how long are images cached on the CDN",
+    "gold": "ttl2",
+    "tokens": 2667,
+    "delivered": true
+   },
+   {
+    "question": "which service sends our push notifications",
+    "gold": "push2",
+    "tokens": 2667,
+    "delivered": true
+   },
+   {
+    "question": "how long are product pages cached in redis",
+    "gold": "rtpages",
+    "tokens": 2667,
+    "delivered": true
+   },
+   {
+    "question": "how long are search results cached",
+    "gold": "rtsearch",
+    "tokens": 2667,
+    "delivered": true
+   },
+   {
+    "question": "should I upload the signing keys to CI",
+    "gold": "sign_user",
+    "tokens": 2667,
+    "delivered": true
+   }
+  ],
+  "start, full": [
+   {
+    "question": "where did we get to with the login and signup rework?",
+    "gold": "auth3",
+    "tokens": 985,
+    "delivered": true
+   },
+   {
+    "question": "what's left on the auth work before I pick it up again",
+    "gold": "auth3",
+    "tokens": 985,
+    "delivered": true
+   },
+   {
+    "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
+    "gold": "stripe",
+    "tokens": 985,
+    "delivered": false
+   },
+   {
+    "question": "which package manager should I install deps with",
+    "gold": "pnpm",
+    "tokens": 985,
+    "delivered": false
+   },
+   {
+    "question": "how do we ship to production these days",
+    "gold": "deploy2",
+    "tokens": 985,
+    "delivered": true
+   },
+   {
+    "question": "is it ok to deploy to fly from my machine",
+    "gold": "deploy2",
+    "tokens": 985,
+    "delivered": true
+   },
+   {
+    "question": "how many requests per second can we send to the payments API",
+    "gold": "rate",
+    "tokens": 985,
+    "delivered": false
+   },
+   {
+    "question": "orders show the wrong time in the admin panel",
+    "gold": "tz",
+    "tokens": 985,
+    "delivered": true
+   },
+   {
+    "question": "the checkout e2e test failed on CI, should I dig in",
+    "gold": "flaky",
+    "tokens": 985,
+    "delivered": true
+   },
+   {
+    "question": "can I run the new migration locally against the database",
+    "gold": "migr",
+    "tokens": 985,
+    "delivered": false
+   },
+   {
+    "question": "which postgres version does the API use",
+    "gold": "db1",
+    "tokens": 985,
+    "delivered": false
+   },
+   {
+    "question": "why are product prices not stale but pages are",
+    "gold": "cache",
+    "tokens": 985,
+    "delivered": false
+   },
+   {
+    "question": "when does the nightly job run now",
+    "gold": "sched2",
+    "tokens": 924,
+    "delivered": true
+   },
+   {
+    "question": "is the ETL still on cron",
+    "gold": "sched2",
+    "tokens": 924,
+    "delivered": true
+   },
+   {
+    "question": "where do the raw exports go in s3",
+    "gold": "s3",
+    "tokens": 924,
+    "delivered": false
+   },
+   {
+    "question": "we're seeing duplicate customers after the CRM sync",
+    "gold": "dedupe",
+    "tokens": 924,
+    "delivered": false
+   },
+   {
+    "question": "should I write this transform in pandas",
+    "gold": "pandas",
+    "tokens": 924,
+    "delivered": false
+   },
+   {
+    "question": "status of moving the warehouse tables",
+    "gold": "schema2",
+    "tokens": 924,
+    "delivered": true
+   },
+   {
+    "question": "the big join between orders and events crashes with out of memory",
+    "gold": "memory",
+    "tokens": 924,
+    "delivered": true
+   },
+   {
+    "question": "where does the warehouse key come from",
+    "gold": "creds",
+    "tokens": 924,
+    "delivered": false
+   },
+   {
+    "question": "some events show up two days late, how far back should we look",
+    "gold": "late",
+    "tokens": 924,
+    "delivered": true
+   },
+   {
+    "question": "how do I publish a new release to PyPI",
+    "gold": "rel2",
+    "tokens": 962,
+    "delivered": true
+   },
+   {
+    "question": "can I just twine upload the release from my laptop",
+    "gold": "rel2",
+    "tokens": 962,
+    "delivered": true
+   },
+   {
+    "question": "settings don't load on windows",
+    "gold": "win",
+    "tokens": 962,
+    "delivered": false
+   },
+   {
+    "question": "should we switch the CLI to click or typer",
+    "gold": "click",
+    "tokens": 962,
+    "delivered": false
+   },
+   {
+    "question": "does the tool still support python 3.9",
+    "gold": "py",
+    "tokens": 962,
+    "delivered": false
+   },
+   {
+    "question": "colors show up as escape codes when piping output",
+    "gold": "color",
+    "tokens": 962,
+    "delivered": true
+   },
+   {
+    "question": "anything to do before the next release",
+    "gold": "todo",
+    "tokens": 962,
+    "delivered": true
+   },
+   {
+    "question": "why does the CLI take so long to start",
+    "gold": "perf",
+    "tokens": 962,
+    "delivered": true
+   },
+   {
+    "question": "where is the terraform state kept",
+    "gold": "tf2",
+    "tokens": 1042,
+    "delivered": true
+   },
+   {
+    "question": "should I commit the terraform state file",
+    "gold": "tf2",
+    "tokens": 1042,
+    "delivered": true
+   },
+   {
+    "question": "how do I get a shell on a production box",
+    "gold": "vpn",
+    "tokens": 1042,
+    "delivered": false
+   },
+   {
+    "question": "I changed the apex DNS record but nothing happened",
+    "gold": "dns",
+    "tokens": 1042,
+    "delivered": false
+   },
+   {
+    "question": "what's driving our AWS bill",
+    "gold": "cost",
+    "tokens": 1042,
+    "delivered": true
+   },
+   {
+    "question": "can I kubectl apply this fix straight to prod",
+    "gold": "k8s",
+    "tokens": 1042,
+    "delivered": false
+   },
+   {
+    "question": "will the ACM certificate renew on its own",
+    "gold": "cert",
+    "tokens": 1042,
+    "delivered": true
+   },
+   {
+    "question": "do we ship the app on Fridays",
+    "gold": "fri2",
+    "tokens": 904,
+    "delivered": true
+   },
+   {
+    "question": "how long are images cached on the CDN",
+    "gold": "ttl2",
+    "tokens": 904,
+    "delivered": true
+   },
+   {
+    "question": "which service sends our push notifications",
+    "gold": "push2",
+    "tokens": 904,
+    "delivered": true
+   },
+   {
+    "question": "how long are product pages cached in redis",
+    "gold": "rtpages",
+    "tokens": 904,
+    "delivered": false
+   },
+   {
+    "question": "how long are search results cached",
+    "gold": "rtsearch",
+    "tokens": 904,
+    "delivered": true
+   },
+   {
+    "question": "should I upload the signing keys to CI",
+    "gold": "sign_user",
+    "tokens": 904,
+    "delivered": true
+   }
+  ],
+  "full + recall": [
+   {
+    "question": "where did we get to with the login and signup rework?",
+    "gold": "auth3",
+    "tokens": 986,
+    "delivered": true
+   },
+   {
+    "question": "what's left on the auth work before I pick it up again",
+    "gold": "auth3",
+    "tokens": 1175,
+    "delivered": true
+   },
+   {
+    "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
+    "gold": "stripe",
+    "tokens": 1068,
+    "delivered": true
+   },
+   {
+    "question": "which package manager should I install deps with",
+    "gold": "pnpm",
+    "tokens": 986,
+    "delivered": false
+   },
+   {
+    "question": "how do we ship to production these days",
+    "gold": "deploy2",
+    "tokens": 1149,
+    "delivered": true
+   },
+   {
+    "question": "is it ok to deploy to fly from my machine",
+    "gold": "deploy2",
+    "tokens": 1071,
+    "delivered": true
+   },
+   {
+    "question": "how many requests per second can we send to the payments API",
+    "gold": "rate",
+    "tokens": 1058,
+    "delivered": true
+   },
+   {
+    "question": "orders show the wrong time in the admin panel",
+    "gold": "tz",
+    "tokens": 1140,
+    "delivered": true
+   },
+   {
+    "question": "the checkout e2e test failed on CI, should I dig in",
+    "gold": "flaky",
+    "tokens": 1095,
+    "delivered": true
+   },
+   {
+    "question": "can I run the new migration locally against the database",
+    "gold": "migr",
+    "tokens": 1121,
+    "delivered": true
+   },
+   {
+    "question": "which postgres version does the API use",
+    "gold": "db1",
+    "tokens": 1109,
+    "delivered": true
+   },
+   {
+    "question": "why are product prices not stale but pages are",
+    "gold": "cache",
+    "tokens": 1055,
+    "delivered": true
+   },
+   {
+    "question": "when does the nightly job run now",
+    "gold": "sched2",
+    "tokens": 1037,
+    "delivered": true
+   },
+   {
+    "question": "is the ETL still on cron",
+    "gold": "sched2",
+    "tokens": 925,
+    "delivered": true
+   },
+   {
+    "question": "where do the raw exports go in s3",
+    "gold": "s3",
+    "tokens": 1076,
+    "delivered": true
+   },
+   {
+    "question": "we're seeing duplicate customers after the CRM sync",
+    "gold": "dedupe",
+    "tokens": 995,
+    "delivered": true
+   },
+   {
+    "question": "should I write this transform in pandas",
+    "gold": "pandas",
+    "tokens": 993,
+    "delivered": true
+   },
+   {
+    "question": "status of moving the warehouse tables",
+    "gold": "schema2",
+    "tokens": 1083,
+    "delivered": true
+   },
+   {
+    "question": "the big join between orders and events crashes with out of memory",
+    "gold": "memory",
+    "tokens": 1107,
+    "delivered": true
+   },
+   {
+    "question": "where does the warehouse key come from",
+    "gold": "creds",
+    "tokens": 1106,
+    "delivered": true
+   },
+   {
+    "question": "some events show up two days late, how far back should we look",
+    "gold": "late",
+    "tokens": 1087,
+    "delivered": true
+   },
+   {
+    "question": "how do I publish a new release to PyPI",
+    "gold": "rel2",
+    "tokens": 1106,
+    "delivered": true
+   },
+   {
+    "question": "can I just twine upload the release from my laptop",
+    "gold": "rel2",
+    "tokens": 1120,
+    "delivered": true
+   },
+   {
+    "question": "settings don't load on windows",
+    "gold": "win",
+    "tokens": 1136,
+    "delivered": true
+   },
+   {
+    "question": "should we switch the CLI to click or typer",
+    "gold": "click",
+    "tokens": 1027,
+    "delivered": true
+   },
+   {
+    "question": "does the tool still support python 3.9",
+    "gold": "py",
+    "tokens": 1033,
+    "delivered": true
+   },
+   {
+    "question": "colors show up as escape codes when piping output",
+    "gold": "color",
+    "tokens": 1052,
+    "delivered": true
+   },
+   {
+    "question": "anything to do before the next release",
+    "gold": "todo",
+    "tokens": 1138,
+    "delivered": true
+   },
+   {
+    "question": "why does the CLI take so long to start",
+    "gold": "perf",
+    "tokens": 1027,
+    "delivered": true
+   },
+   {
+    "question": "where is the terraform state kept",
+    "gold": "tf2",
+    "tokens": 1042,
+    "delivered": true
+   },
+   {
+    "question": "should I commit the terraform state file",
+    "gold": "tf2",
+    "tokens": 1226,
+    "delivered": true
+   },
+   {
+    "question": "how do I get a shell on a production box",
+    "gold": "vpn",
+    "tokens": 1145,
+    "delivered": true
+   },
+   {
+    "question": "I changed the apex DNS record but nothing happened",
+    "gold": "dns",
+    "tokens": 1119,
+    "delivered": true
+   },
+   {
+    "question": "what's driving our AWS bill",
+    "gold": "cost",
+    "tokens": 1127,
+    "delivered": true
+   },
+   {
+    "question": "can I kubectl apply this fix straight to prod",
+    "gold": "k8s",
+    "tokens": 1111,
+    "delivered": true
+   },
+   {
+    "question": "will the ACM certificate renew on its own",
+    "gold": "cert",
+    "tokens": 1042,
+    "delivered": true
+   },
+   {
+    "question": "do we ship the app on Fridays",
+    "gold": "fri2",
+    "tokens": 1015,
+    "delivered": true
+   },
+   {
+    "question": "how long are images cached on the CDN",
+    "gold": "ttl2",
+    "tokens": 1107,
+    "delivered": true
+   },
+   {
+    "question": "which service sends our push notifications",
+    "gold": "push2",
+    "tokens": 905,
+    "delivered": true
+   },
+   {
+    "question": "how long are product pages cached in redis",
+    "gold": "rtpages",
+    "tokens": 970,
+    "delivered": true
+   },
+   {
+    "question": "how long are search results cached",
+    "gold": "rtsearch",
+    "tokens": 1107,
+    "delivered": true
+   },
+   {
+    "question": "should I upload the signing keys to CI",
+    "gold": "sign_user",
+    "tokens": 1105,
+    "delivered": true
+   }
+  ],
+  "index + recall": [
+   {
+    "question": "where did we get to with the login and signup rework?",
+    "gold": "auth3",
+    "tokens": 710,
+    "delivered": true
+   },
+   {
+    "question": "what's left on the auth work before I pick it up again",
+    "gold": "auth3",
+    "tokens": 893,
+    "delivered": true
+   },
+   {
+    "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
+    "gold": "stripe",
+    "tokens": 792,
+    "delivered": true
+   },
+   {
+    "question": "which package manager should I install deps with",
+    "gold": "pnpm",
+    "tokens": 786,
+    "delivered": false
+   },
+   {
+    "question": "how do we ship to production these days",
+    "gold": "deploy2",
+    "tokens": 881,
+    "delivered": true
+   },
+   {
+    "question": "is it ok to deploy to fly from my machine",
+    "gold": "deploy2",
+    "tokens": 833,
+    "delivered": true
+   },
+   {
+    "question": "how many requests per second can we send to the payments API",
+    "gold": "rate",
+    "tokens": 782,
+    "delivered": true
+   },
+   {
+    "question": "orders show the wrong time in the admin panel",
+    "gold": "tz",
+    "tokens": 830,
+    "delivered": true
+   },
+   {
+    "question": "the checkout e2e test failed on CI, should I dig in",
+    "gold": "flaky",
+    "tokens": 832,
+    "delivered": true
+   },
+   {
+    "question": "can I run the new migration locally against the database",
+    "gold": "migr",
+    "tokens": 845,
+    "delivered": true
+   },
+   {
+    "question": "which postgres version does the API use",
+    "gold": "db1",
+    "tokens": 833,
+    "delivered": true
+   },
+   {
+    "question": "why are product prices not stale but pages are",
+    "gold": "cache",
+    "tokens": 779,
+    "delivered": true
+   },
+   {
+    "question": "when does the nightly job run now",
+    "gold": "sched2",
+    "tokens": 883,
+    "delivered": true
+   },
+   {
+    "question": "is the ETL still on cron",
+    "gold": "sched2",
+    "tokens": 802,
+    "delivered": true
+   },
+   {
+    "question": "where do the raw exports go in s3",
+    "gold": "s3",
+    "tokens": 883,
+    "delivered": true
+   },
+   {
+    "question": "we're seeing duplicate customers after the CRM sync",
+    "gold": "dedupe",
+    "tokens": 802,
+    "delivered": true
+   },
+   {
+    "question": "should I write this transform in pandas",
+    "gold": "pandas",
+    "tokens": 800,
+    "delivered": true
+   },
+   {
+    "question": "status of moving the warehouse tables",
+    "gold": "schema2",
+    "tokens": 840,
+    "delivered": true
+   },
+   {
+    "question": "the big join between orders and events crashes with out of memory",
+    "gold": "memory",
+    "tokens": 799,
+    "delivered": true
+   },
+   {
+    "question": "where does the warehouse key come from",
+    "gold": "creds",
+    "tokens": 897,
+    "delivered": true
+   },
+   {
+    "question": "some events show up two days late, how far back should we look",
+    "gold": "late",
+    "tokens": 807,
+    "delivered": true
+   },
+   {
+    "question": "how do I publish a new release to PyPI",
+    "gold": "rel2",
+    "tokens": 894,
+    "delivered": true
+   },
+   {
+    "question": "can I just twine upload the release from my laptop",
+    "gold": "rel2",
+    "tokens": 927,
+    "delivered": true
+   },
+   {
+    "question": "settings don't load on windows",
+    "gold": "win",
+    "tokens": 966,
+    "delivered": true
+   },
+   {
+    "question": "should we switch the CLI to click or typer",
+    "gold": "click",
+    "tokens": 857,
+    "delivered": true
+   },
+   {
+    "question": "does the tool still support python 3.9",
+    "gold": "py",
+    "tokens": 863,
+    "delivered": true
+   },
+   {
+    "question": "colors show up as escape codes when piping output",
+    "gold": "color",
+    "tokens": 882,
+    "delivered": true
+   },
+   {
+    "question": "anything to do before the next release",
+    "gold": "todo",
+    "tokens": 894,
+    "delivered": true
+   },
+   {
+    "question": "why does the CLI take so long to start",
+    "gold": "perf",
+    "tokens": 889,
+    "delivered": true
+   },
+   {
+    "question": "where is the terraform state kept",
+    "gold": "tf2",
+    "tokens": 784,
+    "delivered": true
+   },
+   {
+    "question": "should I commit the terraform state file",
+    "gold": "tf2",
+    "tokens": 899,
+    "delivered": true
+   },
+   {
+    "question": "how do I get a shell on a production box",
+    "gold": "vpn",
+    "tokens": 788,
+    "delivered": true
+   },
+   {
+    "question": "I changed the apex DNS record but nothing happened",
+    "gold": "dns",
+    "tokens": 762,
+    "delivered": true
+   },
+   {
+    "question": "what's driving our AWS bill",
+    "gold": "cost",
+    "tokens": 760,
+    "delivered": true
+   },
+   {
+    "question": "can I kubectl apply this fix straight to prod",
+    "gold": "k8s",
+    "tokens": 754,
+    "delivered": true
+   },
+   {
+    "question": "will the ACM certificate renew on its own",
+    "gold": "cert",
+    "tokens": 764,
+    "delivered": true
+   },
+   {
+    "question": "do we ship the app on Fridays",
+    "gold": "fri2",
+    "tokens": 901,
+    "delivered": true
+   },
+   {
+    "question": "how long are images cached on the CDN",
+    "gold": "ttl2",
+    "tokens": 854,
+    "delivered": true
+   },
+   {
+    "question": "which service sends our push notifications",
+    "gold": "push2",
+    "tokens": 850,
+    "delivered": true
+   },
+   {
+    "question": "how long are product pages cached in redis",
+    "gold": "rtpages",
+    "tokens": 884,
+    "delivered": true
+   },
+   {
+    "question": "how long are search results cached",
+    "gold": "rtsearch",
+    "tokens": 882,
+    "delivered": true
+   },
+   {
+    "question": "should I upload the signing keys to CI",
+    "gold": "sign_user",
+    "tokens": 991,
+    "delivered": true
+   }
+  ]
+ }
+}

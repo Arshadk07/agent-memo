@@ -67,6 +67,9 @@ CREATE TABLE IF NOT EXISTS retrieval_hits(
   rank INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS hits_obs ON retrieval_hits(obs_id);
+CREATE VIRTUAL TABLE IF NOT EXISTS turns USING fts5(
+  text, project UNINDEXED, session_id UNINDEXED, ts UNINDEXED, role UNINDEXED,
+  tokenize='porter unicode61');
 """
 
 
@@ -245,6 +248,43 @@ def fts_search(con, query, extra_where="", extra_params=(), limit=15):
         return rows, False
     rows = con.execute(sql, [" OR ".join('"%s"' % t for t in tokens), *extra_params, limit]).fetchall()
     return rows, True
+
+
+TURN_CHARS = 2000  # of one message, as indexed for `memo search --sessions`
+
+
+def add_turns(con, session: str, project: str, records: list) -> int:
+    """Index what the user and the agent said in a capture window, for `memo search --sessions`.
+    Only user and assistant messages: tool calls and their output (file contents, web pages,
+    command output) are not kept. Credentials are masked, as in notes. Never breaks a capture."""
+    if not config.CONFIG.get("index_sessions", True) or os.environ.get("MEMO_INDEX_SESSIONS", "1") == "0":
+        return 0
+    rows = [(trunc(redact(clean(r["text"])), TURN_CHARS), project, session, now_iso(), r["role"])
+            for r in records if r.get("id") and r.get("role") in ("user", "assistant") and r.get("text", "").strip()]
+    try:
+        con.executemany("INSERT INTO turns(text, project, session_id, ts, role) VALUES (?,?,?,?,?)", rows)
+        con.execute("DELETE FROM turns WHERE ts<?", (since_iso(config.CONFIG.get("session_days", 365)),))
+        con.commit()
+    except sqlite3.Error as e:
+        log("session index error: %s" % e)
+        return 0
+    return len(rows)
+
+
+def search_turns(con, query: str, project_where: str = "", params=(), limit: int = 10) -> list:
+    """Past messages that match `query`, best first. `project_where`: an optional SQL condition
+    on `project` (with `params`), to keep one project's messages."""
+    words = recall.terms(query)
+    if not words:
+        return []
+    match = " OR ".join('"%s"' % w.replace('"', "") for w in words)
+    sql = ("SELECT text, project, session_id, ts, role, snippet(turns, 0, '[', ']', ' … ', 24) AS snip,"
+           " bm25(turns) AS rel FROM turns WHERE turns MATCH ?" + (" AND " + project_where if project_where else "")
+           + " ORDER BY rel LIMIT ?")
+    try:
+        return con.execute(sql, [match, *params, limit]).fetchall()
+    except sqlite3.OperationalError:
+        return []
 
 
 def shown_in_session(con, session: str) -> set:

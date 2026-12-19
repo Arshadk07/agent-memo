@@ -13,6 +13,8 @@ def memo_home(tmp_path, monkeypatch):
     monkeypatch.setenv("MEMO_HOME", str(home))
     monkeypatch.delenv("MEMO_NESTED", raising=False)
     monkeypatch.delenv("MEMO_EXTRACTOR", raising=False)
+    for var in ("MEMO_CONTEXT_STYLE", "MEMO_INDEX_SESSIONS", "MEMO_RECALL_PER_PROMPT"):
+        monkeypatch.delenv(var, raising=False)
     return home
 
 

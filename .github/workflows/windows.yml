@@ -27,3 +27,6 @@ jobs:
       - run: pip install -e . pytest==9.2.0
       - run: python -m pytest -q
       - run: python bench/recall_eval.py --check
+      - run: python bench/recall_eval.py --set blind --check
+      - run: python bench/token_eval.py --pad 50 --check
+      - run: python bench/token_eval.py --set blind --pad 50 --check

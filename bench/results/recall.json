@@ -13,8 +13,8 @@
    "lost": 0.30952380952380953
   },
   "0.4 recall": {
-   "hit3": 0.9285714285714286,
-   "mrr": 0.9047619047619048,
+   "hit3": 0.9523809523809523,
+   "mrr": 0.9285714285714286,
    "stale3": 0.0,
    "lost": 0.0
   }
@@ -1050,7 +1050,8 @@
     "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
     "gold": "stripe",
     "top": [
-     "stripe"
+     "stripe",
+     "flaky"
     ],
     "rank": 1,
     "stale": false,
@@ -1059,7 +1060,9 @@
    {
     "question": "which package manager should I install deps with",
     "gold": "pnpm",
-    "top": [],
+    "top": [
+     "deploy2"
+    ],
     "rank": 0,
     "stale": false,
     "lost": false
@@ -1091,8 +1094,8 @@
     "gold": "rate",
     "top": [
      "rate",
-     "db1",
-     "stripe"
+     "stripe",
+     "db1"
     ],
     "rank": 1,
     "stale": false,
@@ -1238,8 +1241,8 @@
     "gold": "creds",
     "top": [
      "creds",
-     "sign_user",
-     "schema2"
+     "schema2",
+     "sign_user"
     ],
     "rank": 1,
     "stale": false,
@@ -1261,8 +1264,8 @@
     "gold": "rel2",
     "top": [
      "rel2",
-     "click",
-     "pandas"
+     "todo",
+     "click"
     ],
     "rank": 1,
     "stale": false,
@@ -1338,10 +1341,11 @@
     "question": "why does the CLI take so long to start",
     "gold": "perf",
     "top": [
+     "perf",
      "click",
      "py"
     ],
-    "rank": 0,
+    "rank": 1,
     "stale": false,
     "lost": false
    },
@@ -1403,7 +1407,8 @@
     "question": "can I kubectl apply this fix straight to prod",
     "gold": "k8s",
     "top": [
-     "k8s"
+     "k8s",
+     "vpn"
     ],
     "rank": 1,
     "stale": false,

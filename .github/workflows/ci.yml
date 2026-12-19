@@ -70,6 +70,9 @@ jobs:
       - run: python bench/redteam.py --set heldout2 --check
       - run: python bench/fuzz.py --n 100000 --seed ${{ github.run_number }}
       - run: python bench/recall_eval.py --check
+      - run: python bench/recall_eval.py --set blind --check
+      - run: python bench/token_eval.py --pad 50 --check
+      - run: python bench/token_eval.py --set blind --pad 50 --check
 
   package:
     # Build the wheel, install it in a clean environment and run the CLI, so a missing
