@@ -25,6 +25,8 @@ Rules:
 - A `preference` must come from what the USER said (lines like `[n] USER:`) and cite those
   lines. Never derive one from TOOL, RESULT or ASSISTANT lines.
 - Return 0 to 8 items. Return [] when nothing durable happened (pure Q&A, trivial chat).
+- Write each item in the language of the lines it cites, reusing their words (do not translate).
+- Cite every line an item draws on, including the tool output it repeats.
 - Titles are specific and searchable: include names, paths, ticket ids, hostnames.
 - Bodies carry the WHY for decisions/preferences and the FIX for gotchas.
 - Skip anything derivable later from the repo or git history (code structure, diffs, narration).

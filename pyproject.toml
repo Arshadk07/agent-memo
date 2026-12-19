@@ -4,22 +4,39 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-memo-cli"
-version = "0.3.0"
-description = "Local, self-hosted session memory for AI coding agents (Codex and Claude Code). SQLite + FTS5, no services, no API keys."
+version = "0.4.0"
+description = "Local memory for AI coding agents (Codex and Claude Code) with provenance checks against memory poisoning. SQLite + FTS5, no services, no API keys."
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Arshad Mohammad" }]
 requires-python = ">=3.10"
 dependencies = []
-keywords = ["codex", "claude-code", "ai-agents", "memory", "sqlite", "fts5", "hooks"]
+keywords = ["codex", "claude-code", "ai-agents", "memory", "sqlite", "fts5", "hooks", "prompt-injection",
+            "llm-security"]
 classifiers = [
-  "Programming Language :: Python :: 3",
+  "Development Status :: 4 - Beta",
   "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Security",
   "Topic :: Software Development",
 ]
 
 [project.urls]
+Homepage = "https://github.com/Arshadk07/agent-memo"
 Repository = "https://github.com/Arshadk07/agent-memo"
+Changelog = "https://github.com/Arshadk07/agent-memo/blob/main/CHANGELOG.md"
+"Threat model" = "https://github.com/Arshadk07/agent-memo/blob/main/docs/threat-model.md"
+Benchmark = "https://github.com/Arshadk07/agent-memo/blob/main/docs/benchmark.md"
+Issues = "https://github.com/Arshadk07/agent-memo/issues"
 
 [project.scripts]
 memo = "agent_memo.cli:main"

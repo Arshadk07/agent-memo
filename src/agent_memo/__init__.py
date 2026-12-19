@@ -1,3 +1,3 @@
 """Local session memory for AI coding agents (Codex and Claude Code)."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

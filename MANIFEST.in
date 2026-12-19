@@ -1,0 +1,4 @@
+graft tests
+graft bench
+include CHANGELOG.md SECURITY.md CONTRIBUTING.md
+global-exclude __pycache__ *.py[cod]

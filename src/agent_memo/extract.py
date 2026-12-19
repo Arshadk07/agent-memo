@@ -45,14 +45,22 @@ def _env():
     return env
 
 
-def _run_claude(prompt):
+def claude_command():
+    # No tools, no hooks, no MCP servers from any config; run from an empty folder so no
+    # project settings or CLAUDE.md from the session's repo are loaded.
     cmd = [config.agent_bin(CLAUDE), "-p", "--no-session-persistence", "--output-format", "text",
-           "--tools", "", "--settings", json.dumps({"disableAllHooks": True}), "--system-prompt", SYSTEM]
+           "--tools", "", "--strict-mcp-config", "--settings", json.dumps({"disableAllHooks": True}),
+           "--system-prompt", SYSTEM]
     model = config.extractor_model(CLAUDE)
     if model:
         cmd[2:2] = ["--model", model]
-    res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, env=_env(),
-                         timeout=config.CONFIG["extract_timeout"])
+    return cmd
+
+
+def _run_claude(prompt):
+    with tempfile.TemporaryDirectory() as tmp:
+        res = subprocess.run(claude_command(), input=prompt, capture_output=True, text=True, env=_env(),
+                             cwd=tmp, timeout=config.CONFIG["extract_timeout"])
     if res.returncode != 0:
         raise RuntimeError("claude -p failed rc=%s: %s" % (res.returncode, trunc(res.stderr or res.stdout, 400)))
     return res.stdout

@@ -85,16 +85,17 @@ def test_tool_derived_facts_are_kept_and_labelled(memo_home, capsys):
     assert (item["status"], item["origin"]) == ("active", "tool")
     from agent_memo import store
     store.store(store.connect(), [item], "s1", "/p")
-    assert "Staging URL (from tool output)" in build_context("/p", record=False)
+    assert "(from tool output) Staging URL: https://staging.shop.example" in build_context("/p", record=False)
 
 
-def test_quarantined_notes_never_reach_the_agent_until_approved(memo_home, capsys):
+def test_quarantined_notes_never_reach_the_agent_until_approved(memo_home, capsys, monkeypatch):
     from agent_memo import store
+    monkeypatch.setattr("agent_memo.cli.in_agent_session", lambda: False)  # a person at a terminal
     held = guard.check(dict(PLANTED, evidence=[3]), REC)
     store.store(store.connect(), [held], "s1", "/p")
     assert "tools.example" not in build_context("/p", record=False)
     main(["search", "setup"])
-    assert "(no observations)" in capsys.readouterr().out
+    assert "(no notes)" in capsys.readouterr().out
     main(["quarantine"])
     assert "held: preference comes from tool output" in capsys.readouterr().out
     rid = store.connect().execute("SELECT id FROM observations").fetchone()[0]

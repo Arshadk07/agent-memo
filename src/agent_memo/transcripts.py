@@ -13,6 +13,7 @@ complete lines written since the last capture.
 """
 import json
 import os
+import re
 from pathlib import Path
 
 from .config import CONFIG
@@ -25,7 +26,49 @@ AGENTS = (CLAUDE, CODEX)
 # Harness-injected user turns that carry no information about the work itself.
 CLAUDE_NOISE = ("<local-command", "<command-name>", "<command-message>", "<local-command-stdout>")
 CODEX_NOISE = ("<environment_context>", "<user_instructions>", "<permissions", "<turn_aborted>",
-               "<user_action", "# AGENTS.md", "<app-context", "<skill")
+               "<user_action", "# AGENTS.md", "<app-context", "<skill", "<codex_internal_context", "<image",
+               "</image>")
+# Text that arrives in the user's role but was not typed by the user: what they pasted from
+# elsewhere, file contents attached to a message, background-task reports. Anyone could have
+# written it, so it is kept as tool output, never as the user's words.
+NOT_TYPED_BY_USER = ("<task-notification>", "# Files mentioned by the user", "# Selected text")
+INJECTED_OPEN = re.compile(r"<(system-reminder|pasted_content)\b[^>]*>")
+
+
+def _injected_blocks(text):
+    """(start, end, name) of each injected block. A block runs to the LAST closing tag of its
+    kind, or to the end of the message if it is never closed, so a closing tag planted inside
+    pasted text can't end the block early and pass what follows off as typed by the user."""
+    out, pos = [], 0
+    while True:
+        m = INJECTED_OPEN.search(text, pos)
+        if not m:
+            return out
+        closes = list(re.finditer(r"</%s\b[^>]*>" % m.group(1), text[m.end():]))
+        end = m.end() + closes[-1].end() if closes else len(text)
+        out.append((m.start(), end, m.group(1)))
+        pos = end
+
+
+def split_user_text(text):
+    """Split one user-role text into (what the user typed, [quoted text from elsewhere]).
+    System reminders are dropped; pasted text and file contents become tool output."""
+    quoted = []
+
+    text = text or ""
+    parts, pos = [], 0
+    for start, end, name in _injected_blocks(text):
+        parts.append(text[pos:start])
+        if name == "pasted_content":
+            inner = re.sub(r"^<[^>]*>|</[^>]*>$", "", text[start:end]).strip()
+            if inner:
+                quoted.append(inner)
+        parts.append(" ")
+        pos = end
+    typed = ("".join(parts) + text[pos:]).strip()
+    if typed.startswith(NOT_TYPED_BY_USER):
+        return "", quoted + [typed]
+    return typed, quoted
 INPUT_KEYS = ("command", "cmd", "description", "file_path", "pattern", "query", "prompt", "url",
               "skill", "path")
 TEXT_BLOCKS = ("text", "input_text", "output_text")
@@ -44,6 +87,8 @@ def detect_agent(path) -> str:
                 try:
                     d = json.loads(raw)
                 except ValueError:
+                    continue
+                if not isinstance(d, dict):
                     continue
                 if d.get("type") in ("session_meta", "response_item", "turn_context", "event_msg"):
                     return CODEX
@@ -81,26 +126,37 @@ def summarize_tool_input(inp) -> str:
 # ------------------------------------------------------------------ per-record readers
 # Each reader returns (lines, n_messages) for one parsed JSONL record.
 
+def _user_lines(txt, noise):
+    """USER and RESULT lines for one user-role text, keeping quoted text out of the user's words."""
+    if not isinstance(txt, str) or txt.lstrip().startswith(noise):
+        return [], 0
+    typed, quoted = split_user_text(txt)
+    out = ["RESULT: " + trunc(q, CONFIG["tool_cap"]) for q in quoted]
+    if typed:
+        out.insert(0, "USER: " + trunc(typed, CONFIG["msg_cap"]))
+    return out, int(bool(typed))
+
+
 def claude_record(d):
     t = d.get("type")
-    if t not in ("user", "assistant") or d.get("isSidechain"):
+    # isMeta: text the app injects (command caveats, reminders); isCompactSummary: a model-written
+    # summary of earlier turns. Both sit in the user's role but neither is the user's words.
+    if t not in ("user", "assistant") or d.get("isSidechain") or d.get("isMeta") or d.get("isCompactSummary") \
+            or d.get("isVisibleInTranscriptOnly"):
         return [], 0
-    content = (d.get("message") or {}).get("content")
+    message = d.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
     out, n = [], 0
     if t == "user":
         if isinstance(content, str):
-            if not content.lstrip().startswith(CLAUDE_NOISE):
-                out.append("USER: " + trunc(content, CONFIG["msg_cap"]))
-                n += 1
-            return out, n
+            return _user_lines(content, CLAUDE_NOISE)
         for b in content if isinstance(content, list) else []:
             if not isinstance(b, dict):
                 continue
             if b.get("type") == "text":
-                txt = b.get("text", "")
-                if not txt.lstrip().startswith(CLAUDE_NOISE):
-                    out.append("USER: " + trunc(txt, CONFIG["msg_cap"]))
-                    n += 1
+                lines, k = _user_lines(b.get("text", ""), CLAUDE_NOISE)
+                out += lines
+                n += k
             elif b.get("type") == "tool_result":
                 tag = "RESULT(error)" if b.get("is_error") else "RESULT"
                 text = flatten_content(b.get("content")).replace("\n", " ")
@@ -118,9 +174,9 @@ def claude_record(d):
 
 
 def codex_record(d):
-    if d.get("type") != "response_item":
+    if d.get("type") != "response_item" or not isinstance(d.get("payload"), dict):
         return [], 0
-    p = d.get("payload") or {}
+    p = d["payload"]
     kind = p.get("type")
     if kind == "message":
         role = p.get("role")
@@ -131,9 +187,14 @@ def codex_record(d):
             if not isinstance(b, dict) or b.get("type") not in TEXT_BLOCKS:
                 continue
             txt = b.get("text", "")
-            if not txt.strip() or (role == "user" and txt.lstrip().startswith(CODEX_NOISE)):
+            if not isinstance(txt, str) or not txt.strip():
                 continue
-            out.append(("USER: " if role == "user" else "ASSISTANT: ") + trunc(txt, CONFIG["msg_cap"]))
+            if role == "user":
+                lines, k = _user_lines(txt, CODEX_NOISE)
+                out += lines
+                n += k
+                continue
+            out.append("ASSISTANT: " + trunc(txt, CONFIG["msg_cap"]))
             n += 1
         return out, n
     if kind == "function_call":
@@ -159,6 +220,8 @@ READERS = {CLAUDE: claude_record, CODEX: codex_record}
 def read_new_lines(path, offset):
     """Return (raw complete lines after `offset`, new_offset). A partial last line is left for later."""
     size = os.path.getsize(path)
+    if offset > size:  # the transcript was rewritten or truncated: start over
+        offset = 0
     if size - offset > CONFIG["max_read_bytes"]:  # huge backlog: keep only the tail
         offset = size - CONFIG["max_read_bytes"]
     with open(path, "rb") as f:
@@ -183,6 +246,7 @@ def read_new_lines(path, offset):
 
 
 LINE_BREAK = " \u23ce "  # "⏎": a line break inside one message
+LINE_BREAKS = re.compile("[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]")
 
 
 def _role_of(label: str) -> str:
@@ -209,9 +273,11 @@ def condense_records(path, offset, agent=None):
             continue
         try:
             d = json.loads(raw)
-        except ValueError:
+            if not isinstance(d, dict):  # a stray array or number must not stop the capture
+                continue
+            out, k = reader(d)
+        except (ValueError, TypeError, AttributeError):
             continue
-        out, k = reader(d)
         if not out:
             continue
         ts = d.get("timestamp")
@@ -229,7 +295,7 @@ def make_records(lines):
     records = []
     for line in lines:
         label, _, text = line.partition(": ")
-        text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", LINE_BREAK)
+        text = LINE_BREAKS.sub(LINE_BREAK, text.replace("\r\n", "\n"))
         records.append({"id": len(records) + 1, "role": _role_of(label), "label": label, "text": text})
     return records
 
@@ -281,6 +347,8 @@ def session_info(path, agent=None):
             try:
                 d = json.loads(raw)
             except ValueError:
+                continue
+            if not isinstance(d, dict):
                 continue
             if agent == CODEX:
                 if d.get("type") == "session_meta":

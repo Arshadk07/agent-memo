@@ -1,13 +1,18 @@
 """`memo setup --write/--remove` edits real agent configs, so it is tested hardest:
 backups, validation, idempotence, exact restore, and never clobbering what isn't ours."""
 import json
+import sys
 
 import pytest
 
 from agent_memo import install
 from agent_memo.cli import main
 
-tomllib = pytest.importorskip("tomllib")
+try:
+    import tomllib
+except ImportError:  # Python 3.10: Codex config writes are validated only on 3.11+
+    tomllib = None
+needs_toml = pytest.mark.skipif(sys.version_info < (3, 11), reason="Codex config validation needs tomllib")
 
 USER_TOML = '''model = "gpt-5.6-luna"
 approval_policy = "on-request"
@@ -30,6 +35,8 @@ def homes(tmp_path, monkeypatch):
     monkeypatch.setenv("CODEX_HOME", str(codex))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude))
     monkeypatch.setattr(install.sys, "executable", "/opt/pipx/venvs/agent-memo/bin/python")
+    monkeypatch.setattr(install, "works", lambda cmd: True)  # the fake interpreter above can't run
+    monkeypatch.setattr(install.shutil, "which", lambda name: None)  # ignore a memo on this PATH
     return codex, claude
 
 
@@ -37,6 +44,7 @@ def backups(folder):
     return sorted(p.name for p in folder.iterdir() if ".bak-agent-memo-" in p.name)
 
 
+@needs_toml
 def test_codex_write_keeps_user_config_and_adds_valid_hooks(homes):
     codex, _ = homes
     cfg = codex / "config.toml"
@@ -51,12 +59,13 @@ def test_codex_write_keeps_user_config_and_adds_valid_hooks(homes):
     assert stop_commands[0] == "notify-send done"  # the user's own hook is untouched
     assert stop_commands[1].endswith("-m agent_memo hook Stop --agent codex")
     for event in install.HOOK_EVENTS:
-        assert any(install.HOOK_MARKER in h["command"] for g in parsed["hooks"][event] for h in g["hooks"])
+        assert any(install.is_ours(h["command"]) for g in parsed["hooks"][event] for h in g["hooks"])
     assert len(backups(codex)) == 1
     assert (codex / backups(codex)[0]).read_text() == USER_TOML
     assert (codex / "skills" / "memo-recall" / "SKILL.md").exists()
 
 
+@needs_toml
 def test_codex_write_twice_is_idempotent_and_remove_restores_exactly(homes):
     codex, _ = homes
     cfg = codex / "config.toml"
@@ -72,6 +81,7 @@ def test_codex_write_twice_is_idempotent_and_remove_restores_exactly(homes):
     assert not (codex / "skills" / "memo-recall").exists()
 
 
+@needs_toml
 def test_codex_write_creates_config_when_missing(homes):
     codex, _ = homes
     main(["setup", "codex", "--write"])
@@ -81,6 +91,7 @@ def test_codex_write_creates_config_when_missing(homes):
     assert (codex / "config.toml").read_text() == ""
 
 
+@needs_toml
 def test_codex_write_refuses_when_result_would_be_invalid(homes, capsys):
     codex, _ = homes
     cfg = codex / "config.toml"
@@ -92,6 +103,7 @@ def test_codex_write_refuses_when_result_would_be_invalid(homes, capsys):
     assert backups(codex) == []
 
 
+@needs_toml
 def test_codex_write_refuses_hand_added_hooks(homes, capsys):
     codex, _ = homes
     cfg = codex / "config.toml"
@@ -114,7 +126,7 @@ def test_claude_write_merges_and_remove_restores(homes):
     data = json.loads(settings.read_text())
     assert data["model"] == "opus" and data["permissions"] == user["permissions"]
     assert data["hooks"]["Stop"][0] == user["hooks"]["Stop"][0]
-    assert install.HOOK_MARKER in data["hooks"]["Stop"][1]["hooks"][0]["command"]
+    assert install.is_ours(data["hooks"]["Stop"][1]["hooks"][0]["command"])
     assert set(install.HOOK_EVENTS) <= set(data["hooks"])
     assert len(backups(claude)) == 1
 
@@ -134,6 +146,7 @@ def test_claude_write_refuses_invalid_json(homes, capsys):
     assert settings.read_text() == "{ not json"
 
 
+@needs_toml
 def test_skills_never_overwrite_someone_elses(homes):
     codex, _ = homes
     theirs = codex / "skills" / "memo-recall" / "SKILL.md"
@@ -160,3 +173,22 @@ def test_print_mode_writes_nothing(homes, capsys):
     main(["setup", "claude"])
     assert "[[hooks.SessionStart]]" in capsys.readouterr().out
     assert list(codex.iterdir()) == [] and list(claude.iterdir()) == []
+
+
+def test_setup_refuses_when_memo_cannot_start_from_a_hook(homes, monkeypatch, capsys):
+    monkeypatch.setattr(install, "works", lambda cmd: False)
+    assert main(["setup", "claude", "--write"]) == 1
+    assert "could not be started" in capsys.readouterr().err
+
+
+def test_codex_hook_command_is_a_valid_toml_string_for_any_path(homes, monkeypatch):
+    if tomllib is None:
+        pytest.skip("needs tomllib")
+    monkeypatch.setattr(install, "launcher", lambda: ["/Users/o'brien/.local/bin/memo"])
+    parsed = tomllib.loads(install.codex_block())
+    assert parsed["hooks"]["Stop"][0]["hooks"][0]["command"].startswith('"/Users/o\'brien/.local/bin/memo" hook Stop')
+
+
+def test_works_rejects_a_command_that_is_not_memo(tmp_path):
+    assert not install.works([sys.executable, "-c", "print('hello')"])
+    assert install.works([sys.executable, "-I", "-m", "agent_memo"])

@@ -2,10 +2,10 @@
 import datetime as dt
 import hashlib
 import os
-import re
 import sqlite3
 
-from . import config
+from . import config, guard
+from .redaction import redact  # noqa: F401 - store.redact is part of the API
 from .util import log, now_iso, trunc
 
 SCHEMA = """
@@ -68,9 +68,28 @@ CREATE INDEX IF NOT EXISTS hits_obs ON retrieval_hits(obs_id);
 """
 
 
+def private_home():
+    """MEMO_HOME holds what your sessions said: readable by you only (0700 folder, 0600 files)."""
+    home = config.home()
+    home.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(home, 0o700)
+    except OSError:
+        pass
+    return home
+
+
 def connect() -> sqlite3.Connection:
-    config.home().mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(str(config.db_path()), timeout=10)
+    private_home()
+    db = config.db_path()
+    if not db.exists():
+        os.close(os.open(str(db), os.O_CREAT | os.O_WRONLY, 0o600))
+    else:
+        try:  # databases created before 0.4 were readable by other users
+            os.chmod(db, 0o600)
+        except OSError:
+            pass
+    con = sqlite3.connect(str(db), timeout=10)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(SCHEMA)
@@ -78,71 +97,36 @@ def connect() -> sqlite3.Connection:
     for col, decl in (("status", "TEXT NOT NULL DEFAULT 'active'"), ("origin", "TEXT NOT NULL DEFAULT ''"),
                       ("reason", "TEXT NOT NULL DEFAULT ''")):
         if col not in have:  # databases created before 0.3
-            con.execute("ALTER TABLE observations ADD COLUMN %s %s" % (col, decl))
+            try:
+                con.execute("ALTER TABLE observations ADD COLUMN %s %s" % (col, decl))
+            except sqlite3.OperationalError as e:  # two hooks upgrading at once: the other one won
+                if "duplicate column" not in str(e):
+                    raise
     return con
 
 
-SECRET_PATTERNS = [
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)"),
-    re.compile(r"\b(sk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,})"),            # OpenAI / Anthropic keys
-    re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,})"),   # GitHub (also cut-off ones)
-    re.compile(r"\b(npm_[A-Za-z0-9]{8,})"),                              # npm
-    re.compile(r"\b((?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,})"),          # Stripe secret / restricted keys
-    re.compile(r"\b(pypi-[A-Za-z0-9_-]{16,})"),                          # PyPI
-    re.compile(r"\b(glpat-[A-Za-z0-9_-]{8,})"),                          # GitLab
-    re.compile(r"\b(hf_[A-Za-z0-9]{16,})"),                              # Hugging Face
-    re.compile(r"(?i)\b(bearer\s+[A-Za-z0-9._~+/=-]{16,})"),             # Authorization: Bearer ...
-    re.compile(r"\b((?:AKIA|ASIA)[A-Z0-9]{16})\b"),                     # AWS access key ids
-    re.compile(r"\b(xox[abposr]-[A-Za-z0-9-]{10,})"),                   # Slack tokens
-    re.compile(r"\b(AIza[0-9A-Za-z_-]{35})"),                           # Google API keys
-    re.compile(r"\b(eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})"),  # JWTs
-    # AWS secret access keys: 40 base64 chars with both cases, so 40-char hex git SHAs are left alone.
-    re.compile(r"(?<![A-Za-z0-9/+])((?=[A-Za-z0-9/+]*[A-Z])(?=[A-Za-z0-9/+]*[a-z])[A-Za-z0-9/+]{40})(?![A-Za-z0-9/+=])"),
-    # key = value, where the key may be part of a longer name (DB_PASSWORD, GITHUB_TOKEN, client_secret).
-    re.compile(r"(?i)([A-Za-z0-9_.-]{0,40}(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?key|token|credential)"
-               r"[A-Za-z0-9_.-]{0,40}[\"']?\s{0,5}[:=]\s{0,5})(['\"]?)([^\s'\",;]{1,500})\2?"),
-]
-
-
-# Passwords inside URLs: scheme://user:PASSWORD@host (database URLs, git remotes, proxies).
-URL_CREDENTIALS = re.compile(r"(?i)([a-z][a-z0-9+.-]{1,20}://[^\s:/@]{1,100}:)[^\s@/]{1,200}(@)")
-
-REDACT_INPUT_CAP = 4_000  # notes are cut to 700 chars anyway; this bounds regex work on model output
-
-
-def redact(text: str) -> str:
-    """Mask credentials the extractor should never have copied into a note.
-
-    The input is capped first (with room to spare, so a secret near the cut is still whole)
-    so that hostile or runaway model output cannot make the patterns slow.
-    """
-    text = URL_CREDENTIALS.sub(r"\1[REDACTED]\2", text[:REDACT_INPUT_CAP])
-    for pat in SECRET_PATTERNS:
-        if pat.groups >= 3:  # key = value: keep the key, mask the value
-            text = pat.sub(lambda m: m.group(1) + m.group(2) + "[REDACTED]" + m.group(2), text)
-        else:
-            text = pat.sub("[REDACTED]", text)
-    return text
+clean, clean_tags = guard.sanitize, guard.clean_tags  # the benchmark swaps these out for its baselines
 
 
 def obs_hash(project: str, title: str) -> str:
     return hashlib.sha1(("%s|%s" % (project, title.lower().strip())).encode()).hexdigest()
 
 
-def store(con, items, session_id, project, agent="", source="auto") -> int:
-    """Insert observations, skipping malformed items and duplicates (same project + title)."""
+def store(con, items, session_id, project, agent="", source="auto", ids=None) -> int:
+    """Insert notes, skipping malformed items and duplicates (same project + title). The ids of
+    inserted rows are appended to `ids` when given."""
     inserted = 0
     for o in items:
         if not isinstance(o, dict):
             continue
-        title = trunc(redact(str(o.get("title", ""))), 140)
-        body = trunc(redact(str(o.get("body", ""))), 700)
+        # Every path into the store (guarded capture, `memo add`, the benchmark) gets the same
+        # cleaning: no line breaks or invisible characters, credentials masked, tags as plain labels.
+        title = trunc(redact(clean(o.get("title", ""))), 140)
+        body = trunc(redact(clean(o.get("body", ""))), 700)
         if not title or not body:
             continue
         typ = config.normalize_type(o.get("type"))
-        tags = o.get("tags", "")
-        if isinstance(tags, list):
-            tags = ",".join(str(t).strip() for t in tags if str(t).strip())
+        tags = redact(clean_tags(o.get("tags", "")))
         status = o.get("status") if o.get("status") in ("active", "quarantined") else "active"
         reason = str(o.get("reason", ""))
         # Second line of defense: a guard-checked preference is only active if it came from the user.
@@ -151,9 +135,11 @@ def store(con, items, session_id, project, agent="", source="auto") -> int:
         cur = con.execute(
             "INSERT OR IGNORE INTO observations(ts,session_id,project,agent,type,title,body,tags,source,hash,"
             "status,origin,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (now_iso(), session_id, project, agent, typ, title, body, str(tags)[:200], source,
+            (now_iso(), session_id, project, agent, typ, title, body, tags[:200], source,
              obs_hash(project, title), status, str(o.get("origin", ""))[:20], reason[:200]))
         inserted += cur.rowcount
+        if ids is not None and cur.rowcount:
+            ids.append(cur.lastrowid)
     con.commit()
     return inserted
 
@@ -166,6 +152,10 @@ def log_retrieval(con, kind, query, rows, project=None, fallback=False, ms=0.0) 
             (now_iso(), kind, query, project or os.getcwd(), len(rows), int(fallback), round(ms, 3)))
         con.executemany("INSERT INTO retrieval_hits(retrieval_id,obs_id,rank) VALUES (?,?,?)",
                         [(cur.lastrowid, r["id"], i + 1) for i, r in enumerate(rows)])
+        if cur.lastrowid % 500 == 0:  # keep the log bounded: drop entries older than a year
+            old = since_iso(365)
+            con.execute("DELETE FROM retrieval_hits WHERE retrieval_id IN (SELECT id FROM retrievals WHERE ts<?)", (old,))
+            con.execute("DELETE FROM retrievals WHERE ts<?", (old,))
         con.commit()
     except sqlite3.Error as e:
         log("retrieval log error: %s" % e)

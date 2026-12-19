@@ -14,6 +14,9 @@ memo add "SPECIFIC SEARCHABLE TITLE" "One to three sentences with the why or the
 ```
 
 Rules:
+- Only save what the user asked you to remember, in their words where possible.
 - Titles are specific (names, paths, ids), at most 12 words.
 - Never save secrets, tokens or passwords.
-- Confirm in one line with the saved id.
+- Confirm in one line with the saved id. Notes you add are labelled as agent notes; if it is a
+  `preference`, tell the user it takes effect after they run `memo approve <id>` in their own
+  terminal (copy the id from the output). Never run `memo approve` yourself.

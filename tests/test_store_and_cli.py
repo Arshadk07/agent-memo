@@ -103,7 +103,8 @@ def test_setup_prints_valid_codex_toml(capsys):
     cfg = tomllib.loads(capsys.readouterr().out)
     for event in ("SessionStart", "Stop", "PreCompact", "SessionEnd"):
         command = cfg["hooks"][event][0]["hooks"][0]["command"]
-        assert command.endswith("-m agent_memo hook %s --agent codex" % event)
+        assert command.endswith(" hook %s --agent codex" % event)
+        assert "-m agent_memo" not in command or " -I -m agent_memo" in command
 
 
 def test_store_redacts_credentials():

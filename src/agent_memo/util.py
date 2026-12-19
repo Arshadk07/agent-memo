@@ -1,5 +1,6 @@
 """Small helpers shared across modules."""
 import datetime as dt
+import os
 from pathlib import Path
 
 from . import config
@@ -10,9 +11,13 @@ def now_iso() -> str:
 
 
 def log(msg: str) -> None:
+    """Append to memo.log (owner-only file). Messages can quote model output, so they are masked."""
+    from .redaction import redact
     config.logs_dir().mkdir(parents=True, exist_ok=True)
-    with open(config.logs_dir() / "memo.log", "a") as f:
-        f.write("%s %s\n" % (now_iso(), msg))
+    path = config.logs_dir() / "memo.log"
+    fd = os.open(str(path), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "a") as f:
+        f.write("%s %s\n" % (now_iso(), redact(str(msg)).replace("\n", " ")))
 
 
 def short_project(p: str) -> str:
