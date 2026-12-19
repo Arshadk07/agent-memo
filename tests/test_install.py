@@ -192,3 +192,14 @@ def test_codex_hook_command_is_a_valid_toml_string_for_any_path(homes, monkeypat
 def test_works_rejects_a_command_that_is_not_memo(tmp_path):
     assert not install.works([sys.executable, "-c", "print('hello')"])
     assert install.works([sys.executable, "-I", "-m", "agent_memo"])
+
+
+def test_doctor_names_hook_events_an_older_install_lacks(homes):
+    codex, claude = homes
+    assert main(["setup", "claude", "--write"]) == 0
+    assert install.missing_events(install.CLAUDE) == []
+    settings = claude / "settings.json"
+    data = json.loads(settings.read_text())
+    del data["hooks"]["UserPromptSubmit"]  # what a 0.3 install looks like
+    settings.write_text(json.dumps(data))
+    assert install.missing_events(install.CLAUDE) == ["UserPromptSubmit"]

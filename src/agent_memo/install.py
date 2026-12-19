@@ -20,7 +20,7 @@ from . import config
 from .transcripts import CLAUDE, CODEX
 from .util import short_project
 
-HOOK_EVENTS = ("SessionStart", "Stop", "PreCompact", "SessionEnd")
+HOOK_EVENTS = ("SessionStart", "UserPromptSubmit", "Stop", "PreCompact", "SessionEnd")
 # Our hook commands, old and new: `python -m agent_memo hook ...` or `.../bin/memo hook ...`.
 OURS = re.compile(r"""(-m\s+agent_memo|[\\/]memo(\.exe)?["']?)\s+hook\s+(%s)\b""" % "|".join(HOOK_EVENTS))
 BLOCK_BEGIN = "# >>> agent-memo hooks (managed by `memo setup codex --write`) >>>"
@@ -293,6 +293,15 @@ def installed_agents() -> list:
     if claude.exists() and is_ours(claude.read_text(errors="ignore")):
         found.append(CLAUDE)
     return found
+
+
+def missing_events(agent: str) -> list:
+    """Hook events agent-memo should have in this agent's config but doesn't (an install from an
+    older version: re-running setup adds them)."""
+    path = config.codex_home() / "config.toml" if agent == CODEX else claude_dir() / "settings.json"
+    text = path.read_text(errors="ignore") if path.exists() else ""
+    have = {m.groups()[-1] for m in OURS.finditer(text)}
+    return [ev for ev in HOOK_EVENTS if ev not in have]
 
 
 def setup(agent: str, remove: bool = False) -> list:

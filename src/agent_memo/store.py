@@ -4,7 +4,7 @@ import hashlib
 import os
 import sqlite3
 
-from . import config, guard
+from . import config, guard, recall
 from .redaction import redact  # noqa: F401 - store.redact is part of the API
 from .util import log, now_iso, trunc
 
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS observations(
   tags TEXT NOT NULL DEFAULT '',
   source TEXT NOT NULL DEFAULT 'auto',
   hash TEXT UNIQUE,
-  status TEXT NOT NULL DEFAULT 'active',   -- active | quarantined (never shown to agents)
+  status TEXT NOT NULL DEFAULT 'active',   -- active | quarantined | superseded (never shown to agents)
   origin TEXT NOT NULL DEFAULT '',         -- user | assistant | tool | unknown (who the note came from)
   reason TEXT NOT NULL DEFAULT ''          -- why a note was quarantined
 );
@@ -52,12 +52,13 @@ CREATE INDEX IF NOT EXISTS obs_project_ts ON observations(project, ts);
 CREATE TABLE IF NOT EXISTS retrievals(
   id INTEGER PRIMARY KEY,
   ts TEXT NOT NULL,
-  kind TEXT NOT NULL,            -- search | show | inject
+  kind TEXT NOT NULL,            -- search | show | inject | prompt
   query TEXT NOT NULL DEFAULT '',
   project TEXT NOT NULL DEFAULT '',
   n_results INTEGER NOT NULL DEFAULT 0,
   fallback INTEGER NOT NULL DEFAULT 0,   -- 1 = AND query found nothing, OR query used
-  ms REAL NOT NULL DEFAULT 0
+  ms REAL NOT NULL DEFAULT 0,
+  session_id TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS retrieval_hits(
   retrieval_id INTEGER NOT NULL,
@@ -93,12 +94,14 @@ def connect() -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(SCHEMA)
-    have = {r[1] for r in con.execute("PRAGMA table_info(observations)")}
-    for col, decl in (("status", "TEXT NOT NULL DEFAULT 'active'"), ("origin", "TEXT NOT NULL DEFAULT ''"),
-                      ("reason", "TEXT NOT NULL DEFAULT ''")):
-        if col not in have:  # databases created before 0.3
+    for table, col, decl in (("observations", "status", "TEXT NOT NULL DEFAULT 'active'"),
+                             ("observations", "origin", "TEXT NOT NULL DEFAULT ''"),
+                             ("observations", "reason", "TEXT NOT NULL DEFAULT ''"),
+                             ("retrievals", "session_id", "TEXT NOT NULL DEFAULT ''")):
+        have = {r[1] for r in con.execute("PRAGMA table_info(%s)" % table)}
+        if col not in have:  # databases created before 0.3 (observations) or 0.4 (retrievals)
             try:
-                con.execute("ALTER TABLE observations ADD COLUMN %s %s" % (col, decl))
+                con.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, col, decl))
             except sqlite3.OperationalError as e:  # two hooks upgrading at once: the other one won
                 if "duplicate column" not in str(e):
                     raise
@@ -112,9 +115,11 @@ def obs_hash(project: str, title: str) -> str:
     return hashlib.sha1(("%s|%s" % (project, title.lower().strip())).encode()).hexdigest()
 
 
-def store(con, items, session_id, project, agent="", source="auto", ids=None) -> int:
-    """Insert notes, skipping malformed items and duplicates (same project + title). The ids of
-    inserted rows are appended to `ids` when given."""
+def store(con, items, session_id, project, agent="", source="auto", ids=None, consolidate=True) -> int:
+    """Insert notes, skipping malformed items. A note the project already has is marked seen
+    again instead of stored twice, and a newer note on the same topic replaces the older one
+    (see recall.consolidate), so what is recalled is current. The ids of inserted rows are
+    appended to `ids` when given."""
     inserted = 0
     for o in items:
         if not isinstance(o, dict):
@@ -132,24 +137,41 @@ def store(con, items, session_id, project, agent="", source="auto", ids=None) ->
         # Second line of defense: a guard-checked preference is only active if it came from the user.
         if "origin" in o and typ == "preference" and o.get("origin") != "user" and status == "active":
             status, reason = "quarantined", "preference not from the user"
+        replaces = []
+        if consolidate:
+            origin = str(o.get("origin", "user" if source == "manual" else ""))
+            action, what = recall.consolidate(
+                con, dict(type=typ, title=title, body=body, status=status, origin=origin), project)
+            if action == "skip":  # the same note again: it is still current
+                con.execute("UPDATE observations SET ts=? WHERE id=?", (now_iso(), what))
+                continue
+            replaces = what
+            for old in replaces:  # free its title for the newer note; keep it for `memo show`
+                con.execute("UPDATE observations SET status='superseded', reason='replaced by a newer note',"
+                            " hash=hash || ':' || id WHERE id=?", (old,))
         cur = con.execute(
             "INSERT OR IGNORE INTO observations(ts,session_id,project,agent,type,title,body,tags,source,hash,"
             "status,origin,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (now_iso(), session_id, project, agent, typ, title, body, tags[:200], source,
              obs_hash(project, title), status, str(o.get("origin", ""))[:20], reason[:200]))
         inserted += cur.rowcount
+        if cur.rowcount and replaces:
+            con.executemany("UPDATE observations SET reason=? WHERE id=?",
+                            [("replaced by #%d" % cur.lastrowid, old) for old in replaces])
         if ids is not None and cur.rowcount:
             ids.append(cur.lastrowid)
     con.commit()
     return inserted
 
 
-def log_retrieval(con, kind, query, rows, project=None, fallback=False, ms=0.0) -> None:
-    """Record what was retrieved. Never let logging break the retrieval itself."""
+def log_retrieval(con, kind, query, rows, project=None, fallback=False, ms=0.0, session="") -> None:
+    """Record what was retrieved (credentials in the query masked). Never let logging break the
+    retrieval itself."""
     try:
         cur = con.execute(
-            "INSERT INTO retrievals(ts,kind,query,project,n_results,fallback,ms) VALUES (?,?,?,?,?,?,?)",
-            (now_iso(), kind, query, project or os.getcwd(), len(rows), int(fallback), round(ms, 3)))
+            "INSERT INTO retrievals(ts,kind,query,project,n_results,fallback,ms,session_id) VALUES (?,?,?,?,?,?,?,?)",
+            (now_iso(), kind, redact(clean(query))[:500], project or os.getcwd(), len(rows), int(fallback),
+             round(ms, 3), session or ""))
         con.executemany("INSERT INTO retrieval_hits(retrieval_id,obs_id,rank) VALUES (?,?,?)",
                         [(cur.lastrowid, r["id"], i + 1) for i, r in enumerate(rows)])
         if cur.lastrowid % 500 == 0:  # keep the log bounded: drop entries older than a year
@@ -176,6 +198,15 @@ def fts_search(con, query, extra_where="", extra_params=(), limit=15):
         return rows, False
     rows = con.execute(sql, [" OR ".join('"%s"' % t for t in tokens), *extra_params, limit]).fetchall()
     return rows, True
+
+
+def shown_in_session(con, session: str) -> set:
+    """Ids of the notes already added to this session's context."""
+    if not session:
+        return set()
+    return {r[0] for r in con.execute(
+        "SELECT h.obs_id FROM retrieval_hits h JOIN retrievals r ON r.id=h.retrieval_id"
+        " WHERE r.session_id=? AND r.kind IN ('inject','prompt')", (session,))}
 
 
 def since_iso(days: int) -> str:

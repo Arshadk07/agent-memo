@@ -23,6 +23,7 @@ CONFIG = {
     "inject_project": 12,       # project observations injected at SessionStart
     "inject_global": 6,         # cross-project preferences injected
     "inject_days": 90,
+    "recall_per_prompt": 3,     # related notes added to each prompt (0 turns it off)
     "extract_timeout": 300,
     "max_read_bytes": 40_000_000,  # never load more than this of a transcript per capture
     "lock_stale_secs": 900,
