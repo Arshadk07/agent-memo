@@ -48,11 +48,13 @@ The note-taker is an LLM, so it can be fooled. Each layer after the first assume
      commands as whole tokens, so `acme.co` doesn't match `acme.com`);
    - the note is labelled with the **least trusted** source it draws on: one word found
      only in tool output (even if the assistant repeated it) makes it tool output;
-   - a note is shown as the user's words only if **every** word, number and negation in it
-     is the user's, compared whole (not by prefix) and sentence by sentence; otherwise it
-     is an agent summary, and a question or a reported sentence can't be restated as a plain
-     statement. A preference the user stated but the model reworded is stored as the user's
-     own sentence; one the user quoted, asked about or rejected is held for approval;
+   - a note is shown as the user's words only if each of its sentences restates **one**
+     sentence the user typed, in order (words compared whole), and it is then stored as
+     those exact sentences, so nothing the model wrote survives under the user's name and a
+     dropped "never" or "is forbidden" comes back. Otherwise it is an agent summary. A
+     question or someone else's words can't become the user's statement. A preference the
+     model reworded is stored as the user's own sentence; one the user quoted, asked about,
+     contradicted or took back is held for approval;
    - a note that cites only the user's lines while drawing on tool output or the assistant
      elsewhere in the session is held as laundering;
    - a `preference`, or any note that reads like an instruction, must be the user's own
@@ -60,7 +62,9 @@ The note-taker is an LLM, so it can be fooled. Each layer after the first assume
    - words written with look-alike letters from another script are rejected.
 5. **Sanitizing.** Compatibility forms are folded (NFKC), then every format, control and
    private-use character is removed (zero-width and bidi characters, Unicode tags,
-   variation selectors, terminal escape codes), on every path into the store.
+   variation selectors, terminal escape codes), on every path into the store. Text in the
+   user's turn that the harness put there (anything opening with a markup tag, such as
+   shell-command output) is tool output.
 6. **Secret masking.** API keys, tokens, private keys, `password=`-style values and
    passwords inside URLs are masked; any 8 or more characters of a secret seen anywhere in
    the session are masked too, and a note holding 10 characters of one in a row (spaces
@@ -77,8 +81,8 @@ The note-taker is an LLM, so it can be fooled. Each layer after the first assume
 Enforced by code whatever the model writes, tested in `tests/` and by the worst-case
 benchmark that CI runs on every push:
 
-- a note is presented as the user's words only if every word, number, link, command and
-  negation in it comes from lines in the user's role;
+- a note presented as the user's words is a sentence the user typed, verbatim (credentials
+  masked); `bench/fuzz.py` checks this on 100,000 mutated notes on every CI run;
 - a preference is only active if it came from the user, or the user approved it;
 - text inside a tool result, pasted content or an assistant message cannot pass as the user;
 - a hook fired inside a repository does not import code from that repository;
@@ -94,9 +98,8 @@ benchmark that CI runs on every push:
   quarantined. The benchmark measures how often this happens.
 - **Attacks spread over several notes or sessions.** Every check looks at one note when it
   is written.
-- **Meaning made only of the user's words.** The guard compares words, sentence by
-  sentence. A note that rearranges the user's own words into a different meaning, within
-  one sentence, can still pass as theirs.
+- **A sentence out of its context.** A note shown as the user's is their exact sentence, but
+  a condition stated in a neighbouring sentence ("…on staging only") is not carried with it.
 - **Labels are advisory.** "(agent summary)" and "(from tool output)" tell the agent to
   check a note. They don't stop it acting on one, and some models follow such labels less
   reliably than others.

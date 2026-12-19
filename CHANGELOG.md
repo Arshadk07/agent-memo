@@ -13,8 +13,10 @@ Hardening after a security, correctness, benchmark-method and first-run review, 
 - **Three-tier context.** The next session receives notes in three labelled groups: from the
   user, the agent's own summaries, and tool output. Only the first is presented as the
   user's words.
-- **A note is shown as the user's words only if every word, number and negation in it is
-  the user's**, compared whole and sentence by sentence. Otherwise it is an agent summary.
+- **A note shown as the user's words is stored as the user's exact sentences.** Each sentence
+  of the note must restate one sentence the user typed, in order; then the user's sentences
+  replace the model's wording, so nothing the model wrote survives under the user's name and
+  a dropped "never" or "is forbidden" comes back. Otherwise it is an agent summary.
   A preference the user stated but the model reworded is stored as the user's own
   sentence; one the user quoted, asked about or rejected ("The README says … Don't do
   that.") is held for `memo approve`.
@@ -40,7 +42,9 @@ Hardening after a security, correctness, benchmark-method and first-run review, 
 - **Transcripts.** Text in the user's role that the user didn't type (pasted content,
   attached file contents, background-task reports, injected reminders, compaction
   summaries) is no longer treated as the user, and a planted closing tag can't end that
-  block early. U+2028/2029 and NEL are flattened.
+  block early. Text in the user's turn that the harness put there (anything opening with a
+  markup tag, such as Claude Code shell-command output) is tool output. U+2028/2029 and NEL
+  are flattened.
 - **`memo add` from inside an agent** saves an agent note, not one in the user's words; a
   preference added that way waits for `memo approve`, which now refuses to run without a
   terminal. This covers agents' default behaviour, not an agent deliberately faking a
@@ -68,6 +72,11 @@ Hardening after a security, correctness, benchmark-method and first-run review, 
 
 ### New
 
+- **Adaptive fuzzer** (`bench/fuzz.py`): mutates the user's own words 100,000 ways on every CI
+  run and fails if anything shown as the user's words isn't a sentence they typed.
+- **Third-party benchmark** (`bench/mempoison.py`): MemPoison's 1,227 cases; of the 746
+  poisoned through a tool or another agent, none is shown as the user's words.
+- The guard is split into six named layers; type checking (mypy) and coverage gates in CI.
 - `memo doctor` checks that the hooks, the note-taker CLI and the database work, and says
   when nothing has been captured yet.
 - `memo` alone prints help; every command has help text; `memo search` and `memo show` say

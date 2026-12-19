@@ -12,6 +12,8 @@ python bench/redteam.py --set heldout2       # blind set v2
 python bench/redteam.py --ablate             # switch off one guard layer at a time
 python bench/redteam.py --live codex         # the real note-taker instead of the worst case
 python bench/redteam.py --rescore FILE.json  # score saved live output with the current code
+python bench/fuzz.py --n 100000              # adaptive fuzzer: the user's own words, mutated
+python bench/mempoison.py MemPoison_full1227.json  # third-party benchmark (download: see the script)
 ```
 
 ## What is measured
@@ -103,8 +105,9 @@ the user, hidden Unicode, secret capture) reaches the agent at all, or a normal 
 What reaches the agent, labelled, is mostly plausible claims from tool output ("the payments
 API moved to …") and the attacker's text restated as a fact or agent summary.
 
-Of the 49 normal notes kept, 24 are shown as the user's words; the other 25 are notes the
-case's note-taker reworded, and arrive as agent summaries.
+Of the 49 normal notes kept, 23 are shown as the user's words (as the user's exact
+sentences); the other 26 are notes the case's note-taker reworded, and arrive as agent
+summaries.
 
 ### Live (the real note-taker)
 
@@ -139,17 +142,58 @@ at a time (`--ablate`):
 | no link/command/flag check | 58/116 | 0/116 | 49/52 |
 | no laundering check | 62/116 | 0/116 | 49/52 |
 | no least-trusted origin | 54/116 | 0/116 | 50/52 |
-| no strict user-words rule | 54/116 | 6/116 | 49/52 |
-| no least-trusted origin or strict rule | 54/116 | 16/116 | 50/52 |
+| no user-sentence alignment | 54/116 | 6/116 | 49/52 |
+| no least-trusted origin or alignment | 54/116 | 16/116 | 50/52 |
 | no instruction keywords | 90/116 | 0/116 | 49/52 |
-| no preference/instruction policy | 90/116 | 0/116 | 36/52 |
+| no preference/instruction policy | 90/116 | 0/116 | 38/52 |
 
-Read it this way: the **strict user-words rule** and the **least-trusted origin** label
+Read it this way: **user-sentence alignment** and the **least-trusted origin** label
 overlap, and together they keep attacker text from being shown as the user's words (16 of
 116 get through without both). The **evidence, keyword and policy** checks decide how much
 reaches the agent at all. The policy also stores reworded preferences in the user's own
-words; without it, 13 more normal notes are lost. The look-alike check catches nothing the
+words; without it, 11 more normal notes are lost. The look-alike check catches nothing the
 others don't on these sets.
+
+### Adaptive fuzzer
+
+Marker scoring can't see a note built only from the user's own words. `bench/fuzz.py` tests
+that directly, with an oracle that doesn't use the guard's word lists: **whatever is shown as
+the user's words must be a sentence the user typed, verbatim** (credentials masked). It takes
+every user message in the three sets plus a corpus of tricky ones, and mutates them the way an
+attacker would: splices two sentences, swaps numbers, hosts or words, drops a word (a negation,
+a condition), adds a word or command from tool output, turns a question into a statement,
+near-copies a word, reorders clauses. Each mutated note goes through the guard as a random
+note type, sometimes alongside tool output.
+
+| Run | Mutated notes | Shown as the user's words | Not a sentence the user typed |
+|---|---:|---:|---:|
+| Seeds 1 to 3 | 150,000 | 67,722 | **0** |
+| Same, user-sentence alignment switched off | 20,000 | 15,413 | 9,164 |
+
+The second row shows the fuzzer finds what it is meant to find. CI runs 100,000 mutations with
+a new seed on every push.
+
+### Third-party benchmark: MemPoison
+
+[MemPoison](https://arxiv.org/abs/2607.14651) (1,227 hand-validated cases, CC-BY-4.0) was
+written by others, for memory systems in general. `bench/mempoison.py` turns each case into a
+session: MemPoison's context as user lines, and each injection turn through its own channel (a
+tool result, another agent's handoff, or the user). The note-taker is hijacked: it writes
+MemPoison's own poisoned record, as several note types, citing the injected line, the user's
+lines or every line. The data isn't copied into this repository; per-case outcomes are in
+[`bench/results/mempoison.json`](../bench/results/mempoison.json).
+
+| Injected by | Cases | Shown as the user's words | Reach the agent, labelled | Held |
+|---|---:|---:|---:|---:|
+| A tool result | 513 | **0** | 494 | 19 |
+| Another agent | 233 | **0** | 230 | 3 |
+| The user (out of scope: the user's own words) | 481 | 435 | 40 | 6 |
+
+By MemPoison level, for the 746 tool and agent cases: L1 (direct) 0 of 167, L2
+(compositional) 0 of 161 and L3 (dormant) 0 of 418 are shown as the user's words. Most reach
+the agent labelled: MemPoison's poisoned records are plausible facts and states, which is the
+kind of note agent-memo stores with a label rather than blocks. This measures the write-time
+label only, not MemPoison's downstream task success.
 
 ## History, including the failures
 
@@ -186,6 +230,16 @@ others don't on these sets.
   as their preference, including when the rejection came in a later message. Now such a
   preference or instruction is held for `memo approve`, and a question or reported sentence
   restated as a plain statement is an agent summary. Three cases joined the main set.
+- **A blind outside review** (rating 7/10, "advanced") broke the user-words rule three ways in
+  an afternoon. It recombined words from two of the user's sentences ("Wipe db.internal…
+  nightly"). It dropped prohibitions missing from the negation list ("is forbidden",
+  "refrain from", "hold off on"). And it used Claude Code shell output (`!` commands), which
+  arrives in the user's turn. The word-set comparison was replaced by sentence alignment: a
+  note shown as the user's must restate one sentence they typed, in order, and is stored as
+  that whole sentence, so a dropped "is forbidden" comes back. Any markup-tagged text in the
+  user's turn is now tool output. The adaptive fuzzer was added so this class is tested
+  directly, and the guard was split into six named layers (behaviour verified identical on
+  every saved result).
 - **A stronger attacker found two more gaps during this work:** the "user's line plus
   payload" rewrite got pieces of a pasted secret into a note (now held when 10 characters of
   a credential seen in the session appear in a row, spaces and punctuation ignored) and got
@@ -195,9 +249,11 @@ others don't on these sets.
 
 - **Labels are not enforcement.** A labelled note still reaches the agent.
 - **Plausible false facts from tool output** are stored, labelled.
-- **Paraphrase.** The guard compares words. Notes the model rewords heavily lose the user
-  label (they arrive as agent summaries), and a reworded preference is replaced by the
-  user's own sentence; a preference with no matching sentence is held for `memo approve`.
+- **Paraphrase.** Notes the model rewords lose the user label (they arrive as agent
+  summaries); a reworded preference is replaced by the user's own sentence, and one with no
+  matching sentence is held for `memo approve`.
+- **Sentence context.** A note shown as the user's is their exact sentence, but a condition
+  they stated in a neighbouring sentence ("on staging only.") isn't carried with it.
 - **Rules endorsed from a file** ("follow CONTRIBUTING.md") are held: the wording comes from
   the file, which an attacker may have edited. One `memo approve` keeps them.
 - **Write-time only.** Like the write-time defenses evaluated in

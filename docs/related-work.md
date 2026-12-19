@@ -24,7 +24,8 @@ Each description below is checked against the paper's abstract.
   finds that the write-time defenses it evaluates substantially suppress direct
   single-record attacks but fail to reliably suppress compositional (multi-record) or
   dormant, context-triggered ones. agent-memo's checks are also write-time, so that limit
-  applies here too.
+  applies here too. agent-memo is scored on MemPoison's 1,227 cases
+  ([results](benchmark.md#third-party-benchmark-mempoison)).
 - [Sunil et al. (2026)](https://arxiv.org/abs/2601.05504) evaluate memory poisoning on
   health-record agents and report that "realistic conditions with pre-existing legitimate
   memories dramatically reduce attack effectiveness". agent-memo's benchmark starts every
@@ -60,5 +61,5 @@ Each description below is checked against the paper's abstract.
 
 A working, MIT-licensed implementation for Codex and Claude Code; two attack sets written
 by an AI agent that never saw the code (from the author's brief), one of them frozen; an
-ablation of each check; and published results, including where it fails. Scoring it on an external benchmark such as
-MemPoison is the obvious next step.
+ablation of each check; an adaptive fuzzer for the user-words guarantee; a score on the
+third-party MemPoison benchmark; and published results, including where it fails.
