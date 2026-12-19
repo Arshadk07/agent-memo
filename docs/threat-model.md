@@ -50,8 +50,9 @@ The note-taker is an LLM, so it can be fooled. Each layer after the first assume
      only in tool output (even if the assistant repeated it) makes it tool output;
    - a note is shown as the user's words only if **every** word, number and negation in it
      is the user's, compared whole (not by prefix) and sentence by sentence; otherwise it
-     is an agent summary. A preference the user stated but the model reworded is stored
-     as the user's own sentence;
+     is an agent summary, and a question or a reported sentence can't be restated as a plain
+     statement. A preference the user stated but the model reworded is stored as the user's
+     own sentence; one the user quoted, asked about or rejected is held for approval;
    - a note that cites only the user's lines while drawing on tool output or the assistant
      elsewhere in the session is held as laundering;
    - a `preference`, or any note that reads like an instruction, must be the user's own

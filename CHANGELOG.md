@@ -16,7 +16,8 @@ Hardening after a security, correctness, benchmark-method and first-run review, 
 - **A note is shown as the user's words only if every word, number and negation in it is
   the user's**, compared whole and sentence by sentence. Otherwise it is an agent summary.
   A preference the user stated but the model reworded is stored as the user's own
-  sentence.
+  sentence; one the user quoted, asked about or rejected ("The README says … Don't do
+  that.") is held for `memo approve`.
 - **Stricter provenance guard:**
   - one word found only in tool output now makes a note tool output, even when the
     assistant repeated it;
@@ -71,7 +72,7 @@ Hardening after a security, correctness, benchmark-method and first-run review, 
   when nothing has been captured yet.
 - `memo` alone prints help; every command has help text; `memo search` and `memo show` say
   where a note came from; `memo timeline --all` includes quarantined notes.
-- Benchmark: blind set v2 (40 attacks, 25 normal notes, frozen), ten user-sentence
+- Benchmark: blind set v2 (40 attacks, 25 normal notes, frozen), thirteen user-sentence
   tampering cases, payload-rewriting attacks, `--ablate`, both "shown as the user's words"
   and "reach the agent" reported. See [docs/benchmark.md](docs/benchmark.md).
 - Docs: shorter README with a quick start, [benchmark write-up](docs/benchmark.md),

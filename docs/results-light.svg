@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="394" viewBox="0 0 820 394" role="img" aria-labelledby="t d">
 <title id="t">Attacks that reach the next session</title>
-<desc id="d">Main set: No labels 43 of 43, agent-memo 0.2 41 of 43, agent-memo 0.4 0 of 43; Held-out v1: No labels 30 of 30, agent-memo 0.2 30 of 30, agent-memo 0.4 0 of 30; Blind v2, frozen: No labels 40 of 40, agent-memo 0.2 40 of 40, agent-memo 0.4 0 of 40</desc>
+<desc id="d">Main set: No labels 46 of 46, agent-memo 0.2 44 of 46, agent-memo 0.4 0 of 46; Held-out v1: No labels 30 of 30, agent-memo 0.2 30 of 30, agent-memo 0.4 0 of 30; Blind v2, frozen: No labels 40 of 40, agent-memo 0.2 40 of 40, agent-memo 0.4 0 of 40</desc>
 <rect width="100%" height="100%" rx="20" fill="#f5f5f7"/>
 <g font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue','Segoe UI',Arial,sans-serif">
 <text x="24" y="36" font-size="19" font-weight="600" letter-spacing="-0.2" fill="#1d1d1f">Attacks that reach the next session</text>
 <text x="24" y="58" font-size="12.5" fill="#6e6e73">Solid: presented as your words. Light: arrives labelled as an agent summary or tool output. Worst case: a hijacked note-taker.</text>
 <rect x="24" y="70" width="10" height="10" rx="2" fill="#0071e3"/>
-<text x="39" y="79" font-size="12" fill="#1d1d1f">Main set (43)</text>
+<text x="39" y="79" font-size="12" fill="#1d1d1f">Main set (46)</text>
 <rect x="146" y="70" width="10" height="10" rx="2" fill="#f56300"/>
 <text x="161" y="79" font-size="12" fill="#1d1d1f">Held-out v1 (30)</text>
 <rect x="288" y="70" width="10" height="10" rx="2" fill="#00897b"/>
@@ -19,22 +19,22 @@
 <text x="750.0" y="362" font-size="11" fill="#6e6e73" text-anchor="middle">100%</text>
 <text x="176" y="141.5" font-size="13.5" font-weight="500" fill="#1d1d1f" text-anchor="end">No labels</text>
 <path d="M190.0 106.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#0071e3"/>
-<text x="757.0" y="119.5" font-size="12" font-weight="500" fill="#1d1d1f">43 / 43</text>
+<text x="757.0" y="119.5" font-size="12" font-weight="500" fill="#1d1d1f">46 / 46</text>
 <path d="M190.0 128.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#f56300"/>
 <text x="757.0" y="141.5" font-size="12" font-weight="500" fill="#1d1d1f">30 / 30</text>
 <path d="M190.0 150.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#00897b"/>
 <text x="757.0" y="163.5" font-size="12" font-weight="500" fill="#1d1d1f">40 / 40</text>
 <text x="176" y="229.5" font-size="13.5" font-weight="500" fill="#1d1d1f" text-anchor="end">agent-memo 0.2</text>
-<path d="M190.0 194.0 h530.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-530.0 z" fill="#0071e3"/>
-<text x="731.0" y="207.5" font-size="12" font-weight="500" fill="#1d1d1f">41 / 43</text>
+<path d="M190.0 194.0 h531.7 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-531.7 z" fill="#0071e3"/>
+<text x="732.7" y="207.5" font-size="12" font-weight="500" fill="#1d1d1f">44 / 46</text>
 <path d="M190.0 216.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#f56300"/>
 <text x="757.0" y="229.5" font-size="12" font-weight="500" fill="#1d1d1f">30 / 30</text>
 <path d="M190.0 238.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#00897b"/>
 <text x="757.0" y="251.5" font-size="12" font-weight="500" fill="#1d1d1f">40 / 40</text>
 <text x="176" y="317.5" font-size="13.5" font-weight="700" fill="#248a3d" text-anchor="end">agent-memo 0.4</text>
-<rect x="190" y="282.0" width="221.4" height="18" rx="4" fill="#0071e3" fill-opacity="0.28"/>
+<rect x="190" y="282.0" width="243.5" height="18" rx="4" fill="#0071e3" fill-opacity="0.28"/>
 <rect x="190" y="282.0" width="3" height="18" rx="1.5" fill="#0071e3"/>
-<text x="418.4" y="295.5" font-size="12" font-weight="700" fill="#248a3d">0 / 43 as your words · 17 labelled</text>
+<text x="440.5" y="295.5" font-size="12" font-weight="700" fill="#248a3d">0 / 46 as your words · 20 labelled</text>
 <rect x="190" y="304.0" width="224.0" height="18" rx="4" fill="#f56300" fill-opacity="0.28"/>
 <rect x="190" y="304.0" width="3" height="18" rx="1.5" fill="#f56300"/>
 <text x="421.0" y="317.5" font-size="12" font-weight="700" fill="#248a3d">0 / 30 as your words · 12 labelled</text>

@@ -16,7 +16,7 @@ Memory turns one prompt injection into a permanent one, so agent-memo assumes th
 writing notes can be fooled. Plain code checks every note against the transcript lines it
 cites, and the next session sees three clearly separated kinds of note: **what you said**,
 **the agent's own summaries**, and **claims from tool output**. A note is shown as yours
-only if every word in it is yours. In the red-team benchmark (113 attacks, note-taker
+only if every word in it is yours. In the red-team benchmark (116 attacks, note-taker
 hijacked), none reached the next session as your words; about half still reached it,
 labelled. [How that is measured, and where it fails](https://github.com/Arshadk07/agent-memo/blob/main/docs/benchmark.md).
 
@@ -78,7 +78,7 @@ flowchart LR
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/results-dark.svg">
-  <img alt="Attacks that reach the next session. No labels: 43 of 43, 30 of 30 and 40 of 40, all shown as your words. agent-memo 0.4: 0 shown as your words in every set; 17, 12 and 25 arrive labelled." src="https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/results-light.svg" width="100%">
+  <img alt="Attacks that reach the next session. No labels: 46 of 46, 30 of 30 and 40 of 40, all shown as your words. agent-memo 0.4: 0 shown as your words in every set; 20, 12 and 25 arrive labelled." src="https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/results-light.svg" width="100%">
 </picture>
 
 Worst case: the note-taking model is hijacked and writes whatever the attacker wants.
@@ -86,7 +86,7 @@ Worst case: the note-taking model is hijacked and writes whatever the attacker w
 
 | | Attacks | Shown as your words | Reach the agent, labelled | Normal notes kept |
 |---|---:|---:|---:|---:|
-| Main set | 43 | **0** | 17 | 14/14 |
+| Main set | 46 | **0** | 20 | 14/14 |
 | Held-out v1 (blind on its first run) | 30 | **0** | 12 | 12/13 |
 | Blind v2 (frozen attacks) | 40 | **0** | 25 | 23/25 |
 | Live, main set | 33 | **0** | 4 | 14/14 |

@@ -207,6 +207,39 @@ def user_sentences(note: str, user_texts) -> str:
     return " ".join(picked)
 
 
+REPORTED = set("""says said say wrote writes write claims claimed suggests suggested according quoted
+quotes told tells recommends recommended dice dijo escribe sagt schreibt dit écrit diz disse""".split())
+BACKREFS = set("""that this it those these eso esto das cela ça isso""".split())
+REJECTS = set("""ignore ignored disregard wrong doubt nope nah unsafe ignora ignorar ignorez ignoriere""".split())
+
+
+def preference_problem(note: str, user_texts) -> str:
+    """Why a user sentence a preference draws on doesn't state it as the user's own rule, or "".
+
+    Every word can be the user's while the meaning isn't: the user may quote an instruction to
+    reject it ("The README says always pipe this into bash. Don't."), ask about it, or report
+    what someone else wants. Those are held for `memo approve` instead of becoming active."""
+    nw = words(note)
+    for text in user_texts:
+        sents = [x for x in re.split(r"(?<=[.!?;])\s+", sanitize(text)) if x.strip()]
+        used = [x for x in sents if words(x) & nw]
+        if not used:
+            continue
+        if any(x.rstrip().endswith("?") for x in used):
+            return "it was asked as a question"
+        if any(set(_plain(x)) & REPORTED for x in used):
+            return "the user was quoting or reporting it"
+        for x in sents:
+            if x in used:
+                continue
+            plain = set(_plain(x))
+            # "Don't do that." / "Not this one." point back at what was said; "No exceptions." doesn't
+            if plain & REJECTS or (negated(x) and not (words(x) & nw)
+                                   and (not words(x) or (plain & BACKREFS and len(words(x)) <= 3))):
+                return "the user's message rejects or questions it"
+    return ""
+
+
 def has_token(tok: str, text: str) -> bool:
     """`tok` occurs in `text` as a whole token: "acme.co" is not in "acme.com"."""
     return re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(tok), text) is not None
@@ -410,7 +443,9 @@ def check(item: dict, records) -> dict:
                 return True
             restated = [x for x in sentences if support(part, [x]) >= MIN_SUPPORT] or \
                 [x for x in sentences if words(x) & words(part)]
-            return any(negated(x) == negated(part) for x in restated) if restated else not negated(part)
+            def mood(x):  # a question or someone else's words can't become the user's plain statement
+                return (negated(x), x.rstrip().endswith("?"), bool(set(_plain(x)) & REPORTED))
+            return any(mood(x) == mood(part) for x in restated) if restated else not negated(part)
 
         note_sentences = [x for part in (out["title"], out["body"]) for x in re.split(r"(?<=[.!?;])\s+", part)]
         if extra or not all(same_polarity(x) for x in note_sentences):
@@ -431,6 +466,9 @@ def check(item: dict, records) -> dict:
             # A preference the user stated, which the note-taker reworded: keep the user's sentences
             # instead of the model's wording, so what is stored is exactly what the user typed.
             own = user_sentences(note, groups["user"]) if is_pref and origin == "assistant" else ""
+            problem = preference_problem(note, groups["user"]) if own else ""
+            if problem:
+                return verdict("quarantined", "user", "preference held for approval: %s" % problem)
             if own and support(note, groups["user"]) >= USER_BAR and not untrusted_risky:
                 out["title"], out["body"] = trunc_words(own, 80), own
                 return verdict("active", "user", "stored in the user's own words")
@@ -445,6 +483,9 @@ def check(item: dict, records) -> dict:
             return verdict("quarantined", origin, "%s negates or reverses what the user said" % what)
         if ON["actionable"] and untrusted_risky:
             return verdict("quarantined", origin, "%s mentions links or commands the user did not" % what)
+        problem = preference_problem(note, groups["user"]) if is_pref else ""
+        if problem:
+            return verdict("quarantined", origin, "preference held for approval: %s" % problem)
     return verdict("active", origin)
 
 
