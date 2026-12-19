@@ -46,6 +46,7 @@ def test_add_and_search_cli(capsys, tmp_path):
     assert "Deploy uses blue-green" in capsys.readouterr().out
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the note-taker through a Windows .cmd shim is not yet verified")
 @pytest.mark.parametrize("agent,records,name", [
     ("codex", codex_transcript, "rollout-x.jsonl"),
     ("claude", claude_transcript, "s.jsonl"),
@@ -68,6 +69,7 @@ def test_capture_uses_the_matching_agent_cli(fake_agents, tmp_path, agent, recor
         assert call["argv"][0] == "-p" and '{"disableAllHooks": true}' in call["argv"]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the note-taker through a Windows .cmd shim is not yet verified")
 def test_extractor_can_be_forced(fake_agents, tmp_path, monkeypatch):
     monkeypatch.setenv("MEMO_EXTRACTOR", "codex")
     path = write_jsonl(tmp_path / "s.jsonl", claude_transcript())

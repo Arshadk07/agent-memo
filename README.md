@@ -80,7 +80,9 @@ it cites, and tells the next session exactly where each note came from: **what y
 ## Quick start
 
 You need Python 3.10+ and Codex or Claude Code already installed and signed in (agent-memo
-uses that CLI to write notes; no API key of its own).
+uses that CLI to write notes; no API key of its own). Tested on macOS and Linux. On Windows,
+storage, hooks and recall are tested in CI, but writing notes through a `.cmd` launcher of the
+agent CLI is not yet verified.
 
 ```bash
 pipx install agent-memo-cli        # or: uv tool install agent-memo-cli

@@ -401,16 +401,15 @@ def hook_cwd(given) -> str:
     """The folder a hook works in. The harness runs hooks in the session's folder and sends the
     same folder in the payload; an agent piping its own payload into `memo hook` must not use it
     to read another project's notes, so a payload folder unrelated to the real one is ignored."""
-    here = os.path.realpath(os.getcwd())
-    if not given or not isinstance(given, str) or not os.path.isabs(given):
-        return here
-    there = os.path.realpath(given)
-    if there == here or not in_agent_session():
-        return there
-    if recall.in_project(there, here) or recall.in_project(here, there):
-        return there  # the session moved within one project (a subfolder or its parent repo)
+    if not given or not isinstance(given, str):
+        return os.getcwd()
+    if not in_agent_session():
+        return given  # exactly as the harness sent it: notes are stored under this path
+    here, there = os.path.realpath(os.getcwd()), os.path.realpath(given)
+    if there == here or recall.in_project(there, here) or recall.in_project(here, there):
+        return given  # the session moved within one project (a subfolder or its parent repo)
     log("hook: ignored payload cwd %s outside %s" % (there, here))
-    return here
+    return os.getcwd()
 
 
 def outside_project(a) -> bool:

@@ -19,7 +19,9 @@ correctness, benchmark-method and first-run review, done twice.
 - An agent piping its own payload into `memo hook` can't point it at another project's folder.
 - Words an agent repeats from tool output: four or more always make the note tool output,
   however long the note is, so padding can't hide them.
-- Windows: the test suite runs on Windows in CI (POSIX file-mode tests are skipped there).
+- Windows: the test suite runs on Windows in CI. Storage, hooks and recall pass there; writing
+  notes through a `.cmd` launcher of the agent CLI is not yet verified (those tests and the
+  POSIX file-mode tests are skipped on Windows).
 - **Recall on every request.** A `UserPromptSubmit` hook adds the notes most related to each
   prompt (ranked by match, recency, source and project; never repeated within a session).
   `memo search` uses the same ranking. Re-run `memo setup <agent> --write` to add the hook;
