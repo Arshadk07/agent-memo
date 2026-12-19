@@ -484,5 +484,8 @@ def test_a_hook_payload_cannot_point_at_another_project(memo_home, tmp_path, mon
     monkeypatch.setattr(cli, "in_agent_session", lambda: True)
     assert os.path.realpath(cli.hook_cwd(str(other))) == os.path.realpath(str(here))
     assert cli.hook_cwd(str(here)) == str(here)
+    sneaky = str(here) + os.sep + ".." + os.sep + "other"
+    assert os.path.realpath(cli.hook_cwd(sneaky)) == os.path.realpath(str(here))
+    assert os.path.realpath(cli.hook_cwd("other")) == os.path.realpath(str(here))
     monkeypatch.setattr(cli, "in_agent_session", lambda: False)
     assert cli.hook_cwd(str(other)) == str(other)

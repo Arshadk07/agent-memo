@@ -405,6 +405,12 @@ def hook_cwd(given) -> str:
         return os.getcwd()
     if not in_agent_session():
         return given  # exactly as the harness sent it: notes are stored under this path
+    # Only a plain absolute path is kept as sent: no "..", "." or relative form whose stored
+    # string could differ from the folder that was checked.
+    plain = os.path.normpath(given) in (given, given.rstrip("/\\"))
+    if not os.path.isabs(given) or not plain:
+        log("hook: ignored payload cwd %r (not a plain absolute path)" % given)
+        return os.getcwd()
     here, there = os.path.realpath(os.getcwd()), os.path.realpath(given)
     if there == here or recall.in_project(there, here) or recall.in_project(here, there):
         return given  # the session moved within one project (a subfolder or its parent repo)
