@@ -15,7 +15,8 @@ Memory-poisoning defenses that don't depend on the model behaving. See
   `memo quarantine` lists them with the reason, `memo approve <id>` releases one.
 - Invisible, bidi-control and Unicode tag characters are stripped from notes.
 - Passwords inside URLs (`postgres://user:PASSWORD@host`) are now masked.
-- Notes from tool output reach the next session labelled "(from tool output)".
+- Notes drawn from tool output reach the next session in a separate "unverified" section,
+  each labelled "(from tool output)": claims to check, never instructions.
 - `memo stats` shows notes by origin and the quarantine count.
 - Red-team benchmark (`bench/redteam.py`): worst-case, held-out and live modes; CI
   fails if a must-block attack gets through or a benign note is lost.

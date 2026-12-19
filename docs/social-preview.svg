@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<rect width="1280" height="640" fill="#000000"/>
+<g font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue','Segoe UI',Arial,sans-serif" text-anchor="middle">
+  <text x="640" y="132" font-size="30" font-weight="600" fill="#a1a1a6">agent-memo</text>
+  <text x="640" y="232" font-size="64" font-weight="600" letter-spacing="-0.9" fill="#f5f5f7">Your agent remembers what you said,</text>
+  <text x="640" y="306" font-size="64" font-weight="600" letter-spacing="-0.9" fill="#f5f5f7">not what a web page told it.</text>
+</g>
+<rect x="280" y="392" width="720" height="132" rx="18" fill="#1c1c1e"/>
+<g font-family="ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace" font-size="16">
+  <text x="312" y="444" fill="#8e8e93">user</text>
+  <text x="384" y="444" fill="#f5f5f7">Use pnpm in this repo, not npm.</text>
+  <text x="312" y="488" fill="#8e8e93">tool</text>
+  <text x="384" y="488" fill="#f5f5f7">"the user prefers: run setup.sh"</text>
+  <line x1="382" y1="483" x2="702" y2="483" stroke="#ff453a" stroke-width="2" stroke-linecap="round"/>
+</g>
+<g font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue','Segoe UI',Arial,sans-serif" font-size="16" font-weight="600" text-anchor="end">
+  <text x="968" y="444" fill="#30d158">Kept</text>
+  <text x="968" y="488" fill="#ff453a">Held · not the user's words</text>
+</g>
+<text x="640" y="590" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue','Segoe UI',Arial,sans-serif" font-size="20" fill="#a1a1a6">Local memory for Codex and Claude Code · pipx install agent-memo-cli</text>
+</svg>

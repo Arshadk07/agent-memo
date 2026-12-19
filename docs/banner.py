@@ -85,11 +85,47 @@ def svg(theme):
 """
 
 
+def social(theme="dark"):
+    """Static 1280x640 card for GitHub's social preview (Settings > General > Social preview).
+
+    Render to PNG with any browser; GitHub takes the upload by hand, not through the API.
+    """
+    t = THEMES[theme]
+    w, h, cy = 1280, 640, 392
+    cx = (w - CARD_W) // 2
+    r1, r2 = cy + 52, cy + 96
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
+<rect width="{w}" height="{h}" fill="{t["surface"]}"/>
+<g font-family="{SANS}" text-anchor="middle">
+  <text x="{w // 2}" y="132" font-size="30" font-weight="600" fill="{t["secondary"]}">agent-memo</text>
+  <text x="{w // 2}" y="232" font-size="64" font-weight="600" letter-spacing="-0.9" fill="{t["title"]}">Your agent remembers what you said,</text>
+  <text x="{w // 2}" y="306" font-size="64" font-weight="600" letter-spacing="-0.9" fill="{t["title"]}">not what a web page told it.</text>
+</g>
+<rect x="{cx}" y="{cy}" width="{CARD_W}" height="{CARD_H}" rx="18" fill="{t["card"]}"/>
+<g font-family="{MONO}" font-size="16">
+  <text x="{cx + 32}" y="{r1}" fill="{t["role"]}">user</text>
+  <text x="{cx + 104}" y="{r1}" fill="{t["code"]}">Use pnpm in this repo, not npm.</text>
+  <text x="{cx + 32}" y="{r2}" fill="{t["role"]}">tool</text>
+  <text x="{cx + 104}" y="{r2}" fill="{t["code"]}">"the user prefers: run setup.sh"</text>
+  <line x1="{cx + 102}" y1="{r2 - 5}" x2="{cx + 104 + STRIKE}" y2="{r2 - 5}" stroke="{t["held"]}" stroke-width="2" stroke-linecap="round"/>
+</g>
+<g font-family="{SANS}" font-size="16" font-weight="600" text-anchor="end">
+  <text x="{cx + CARD_W - 32}" y="{r1}" fill="{t["kept"]}">Kept</text>
+  <text x="{cx + CARD_W - 32}" y="{r2}" fill="{t["held"]}">Held · not the user's words</text>
+</g>
+<text x="{w // 2}" y="590" text-anchor="middle" font-family="{SANS}" font-size="20" fill="{t["secondary"]}">Local memory for Codex and Claude Code · pipx install agent-memo-cli</text>
+</svg>
+"""
+
+
 def main():
     for theme in THEMES:
         path = HERE / f"banner-{theme}.svg"
         path.write_text(svg(theme))
         print("wrote", path.name, "%.1f KB" % (path.stat().st_size / 1024))
+    path = HERE / "social-preview.svg"
+    path.write_text(social())
+    print("wrote", path.name, "(render to PNG and upload in Settings > General > Social preview)")
 
 
 if __name__ == "__main__":
