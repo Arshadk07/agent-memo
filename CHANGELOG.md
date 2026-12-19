@@ -24,9 +24,10 @@ correctness, benchmark-method and first-run review, done twice.
 - **Titles first at session start.** The user's own words and the latest progress note in
   full, every other note as a one-line title (`memo show <id>` opens it); notes related to a
   request arrive in full with it. `MEMO_CONTEXT_STYLE=full` restores full text.
-- **`memo search --sessions`** searches past session messages (the user's and the agent's,
-  credentials masked, no tool output, kept a year; `MEMO_INDEX_SESSIONS=0` turns it off) for
-  when no note covers a question. Never added to an agent's context on its own.
+- **`memo search --sessions`** searches the current project's past session messages (the
+  user's and the agent's, each line marked whose, credentials masked, no tool output, kept a
+  year; `MEMO_INDEX_SESSIONS=0` turns it off) for when no note covers a question. Only a person
+  at a terminal can widen it with `--all-projects`. Never added to an agent's context on its own.
 - **Token benchmark** (`bench/token_eval.py --pad 50`, in CI): at about 50 notes a project,
   842 / 786 tokens per question with the answer delivered 98% / 80% (main / blind set),
   against 2,803 / 1,887 tokens for loading every note and 60% / 40% delivered for 0.3.

@@ -11,14 +11,14 @@
    "per_answer": 2017.5
   },
   "full + recall": {
-   "tokens": 913.82,
+   "tokens": 913.2,
    "delivered": 0.86,
-   "per_answer": 1062.5813953488373
+   "per_answer": 1061.860465116279
   },
   "index + recall": {
-   "tokens": 785.84,
+   "tokens": 784.16,
    "delivered": 0.8,
-   "per_answer": 982.3
+   "per_answer": 980.1999999999999
   }
  },
  "results": {
@@ -774,7 +774,7 @@
    {
     "question": "where do the trained weights get uploaded?",
     "gold": "v8",
-    "tokens": 1032,
+    "tokens": 1001,
     "delivered": false
    },
    {
@@ -1076,7 +1076,7 @@
    {
     "question": "where do the trained weights get uploaded?",
     "gold": "v8",
-    "tokens": 863,
+    "tokens": 835,
     "delivered": false
    },
    {
@@ -1172,7 +1172,7 @@
    {
     "question": "how does the phone app send a new target temperature to the device?",
     "gold": "f5",
-    "tokens": 803,
+    "tokens": 747,
     "delivered": true
    },
    {

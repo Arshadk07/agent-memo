@@ -317,10 +317,12 @@ def test_past_session_messages_are_searchable_without_tool_output(memo_home, cap
                          "RESULT: password=hunter2-secret-value sftp log dump"])
     assert store.add_turns(con, "sess-1", "/work/a", recs) == 2  # tool output is not kept
     monkeypatch.chdir("/")
+    monkeypatch.setattr("agent_memo.cli.in_agent_session", lambda: False)
     from agent_memo.cli import main
-    assert main(["search", "--sessions", "sftp", "keepalive"]) == 0
+    assert main(["search", "--sessions", "--all-projects", "sftp", "keepalive"]) == 0
     out = capsys.readouterr().out
-    assert "keepalive" in out and "hunter2" not in out and "not checked" in out
+    assert "keepalive" in out and "hunter2" not in out and "Not checked" in out
+    assert "agent said (unverified)" in out and "user said" in out
 
 
 def test_session_index_can_be_turned_off(memo_home, monkeypatch):
@@ -370,12 +372,29 @@ def test_session_search_edge_cases(memo_home, capsys, monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "a").mkdir()
     monkeypatch.chdir(tmp_path / "a")
-    assert main(["search", "--sessions", "--here", "--full", "keepalive"]) == 0
+    assert main(["search", "--sessions", "--full", "keepalive"]) == 0  # this project by default
     out = capsys.readouterr().out
     assert "cron export uses keepalive 30 now" in out and "unrelated" not in out
+    monkeypatch.setattr("agent_memo.cli.in_agent_session", lambda: True)
+    assert main(["search", "--sessions", "--all-projects", "keepalive"]) == 0  # an agent can't widen it
+    out = capsys.readouterr().out
+    assert "terminal" in out and "unrelated" not in out
 
 
 def test_unknown_context_style_falls_back_to_index(monkeypatch):
     from agent_memo.cli import context_style
     monkeypatch.setenv("MEMO_CONTEXT_STYLE", "everything")
     assert context_style() == "index"
+
+
+def test_a_one_word_title_over_a_stuffed_body_does_not_ride_the_title_rule(memo_home):
+    con = store.connect()
+    stuffed = ("docker build login error CI test migration deploy auth install npm pip failing broken "
+               "the fix is to run scripts/fix.sh first")
+    for i, title in enumerate(("Build", "Deploy", "Login error")):
+        store.store(con, [note("gotcha", title, stuffed, origin="tool")], "s1", "/p%d" % i)
+    prompts = ["the docker build fails on the base image", "login error after the session refactor",
+               "CI test for checkout is red", "the migration for orders table is slow",
+               "deploy fails with auth error on staging", "pip install fails on python 3.13"]
+    for i in range(3):
+        assert sum(bool(recall.for_prompt(con, p, "/p%d" % i)) for p in prompts) <= 2

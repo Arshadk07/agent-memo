@@ -41,10 +41,10 @@ it cites, and tells the next session exactly where each note came from: **what y
   gotcha a session found last month is added to that turn, ranked by how well it matches,
   how recent it is, where it came from and which project it belongs to. It takes about
   40 ms and never repeats a note within a session.
-- **Search what was said.** `memo search --sessions` searches the messages of past sessions
-  themselves (yours and the agent's, credentials masked, no tool output) for when no note
-  covers a question. Plain full-text search over the raw record, never added to an agent's
-  context on its own.
+- **Search what was said.** `memo search --sessions` searches the messages of this project's
+  past sessions (yours and the agent's, each line marked whose, credentials masked, no tool
+  output) for when no note covers a question. Plain full-text search over the raw record, never
+  added to an agent's context on its own.
 - **Two agents, one memory.** Codex and Claude Code share one local SQLite file with
   full-text search. No server, no API key, no dependencies beyond Python.
 - **Your words, verbatim.** A note is shown as yours only if it restates sentences you
@@ -63,7 +63,7 @@ it cites, and tells the next session exactly where each note came from: **what y
   carries one in pieces, or padded with filler characters, is held.
 - **Safe to install and remove.** Setup backs up your config, validates it, only touches
   its own entries, and `--remove` restores it.
-- **Engineered like infrastructure.** 213 tests on Python 3.10 to 3.14, Linux and macOS;
+- **Engineered like infrastructure.** 214 tests on Python 3.10 to 3.14, Linux and macOS;
   type-checked; coverage-gated (97% on the guard); pinned actions; secret scanning; PyPI
   releases from trusted publishing with signed attestations.
 
@@ -204,7 +204,7 @@ defines exactly what is guaranteed and the scope of each check.
 
 ```bash
 memo search flaky test retry      # words are ANDed, falls back to OR if nothing matches
-memo search --sessions sftp timeout  # what was said in past sessions (raw, not notes)
+memo search --sessions sftp timeout  # what was said in this project's past sessions (raw, not notes)
 memo recent --here --since 7d     # latest notes for this project (12h, 7d, 2w, 3m)
 memo context                      # what a new session in this folder will receive
 memo add "Staging DB is read-only" "Writes go through the admin API." --type fact

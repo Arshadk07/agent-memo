@@ -33,7 +33,9 @@ MIN_SCORE = 0.25       # below this, a note isn't related enough to add to a pro
 MIN_SCORE_TOOL = 0.45  # a claim from tool output must match a prompt much better to be added
 TOOL_PER_PROMPT = 1    # and at most one is added to any prompt
 TOOL_FOCUS = 0.12      # and the prompt must cover this share of the claim's body words (no keyword lists)
-TITLE_FOCUS = 0.2      # or this share of its title words (a short title can't match every prompt)
+TITLE_FOCUS = 0.2      # or this share of its title words, when the title has 3+ content words
+TITLE_MIN_WORDS = 3    # (a one-word title like "Build" would match every prompt that says build)
+TITLE_BODY_FLOOR = 0.06  # and the body must still be a little about the prompt
 # The two focus bars are the loosest that keep a keyword-stuffed tool note to at most 2 of 6
 # unrelated prompts (tests/test_recall.py), and a note is added at most once per session.
 
@@ -184,6 +186,16 @@ def title_focus(row, prompt: str) -> float:
     return _share(terms(row["title"], limit=20), prompt)
 
 
+def about_prompt(row, prompt: str) -> bool:
+    """Is a tool-output note about this prompt, not just sharing words with it? Its body must be,
+    or its title (of at least three content words) must be while its body is at least a little."""
+    body = focus(row, prompt)
+    if body >= TOOL_FOCUS:
+        return True
+    return (len(terms(row["title"], limit=20)) >= TITLE_MIN_WORDS and body >= TITLE_BODY_FLOOR
+            and title_focus(row, prompt) >= TITLE_FOCUS)
+
+
 def _share(words: list, prompt: str) -> float:
     asked = {t[:5] for t in terms(prompt, limit=40)}
     return sum(1 for t in words if t[:5] in asked) / len(words) if words else 0.0
@@ -203,7 +215,7 @@ def for_prompt(con, prompt: str, cwd: str, shown=(), limit: int = 3) -> list:
         if r["origin"] == "tool":  # labelled, but labels are advice: keep planted claims rare
             if score < MIN_SCORE_TOOL or tools >= TOOL_PER_PROMPT:
                 continue
-            if focus(r, prompt) < TOOL_FOCUS and title_focus(r, prompt) < TITLE_FOCUS:
+            if not about_prompt(r, prompt):
                 continue
             tools += 1
         out.append(r)
