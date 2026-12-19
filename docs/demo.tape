@@ -3,18 +3,18 @@
 Output docs/demo.gif
 
 Set Shell "bash"
-Set FontSize 14
-Set Width 1440
-Set Height 330
+Set FontSize 19
+Set Width 1400
+Set Height 520
 Set Padding 18
 Set TypingSpeed 28ms
 Set Theme "Catppuccin Mocha"
 Set WindowBar Colorful
 
 Hide
-Type `export PATH="$PWD/.venv/bin:$PATH" D=$(mktemp -d) && export HOME=$D CODEX_HOME=$D/.codex MEMO_HOME=$D/.agent-memo && mkdir -p $D/.codex $D/shop-api && printf 'model = "gpt-5.6-luna"\n' > $D/.codex/config.toml && cd $D/shop-api`
+Type `export PATH="$PWD/.venv/bin:$PATH" OLDPWD=$PWD D=$(mktemp -d) && export HOME=$D CODEX_HOME=$D/.codex MEMO_HOME=$D/.agent-memo && mkdir -p $D/.codex $D/shop-api && printf 'model = "gpt-5.6-luna"\n' > $D/.codex/config.toml && cd $D/shop-api`
 Enter
-Type `memo add --type decision "Order queue uses Postgres advisory locks" "Redis locks dropped jobs during failover; advisory locks release with the transaction." >/dev/null && memo add --type gotcha "Stripe webhooks can arrive before the order row commits" "Retry the lookup with a 2s backoff instead of returning 404." >/dev/null && memo add --type progress "Refunds: API endpoint done, email template next" "POST /refunds is merged; the customer email template is next." >/dev/null`
+Type `python $OLDPWD/docs/demo_seed.py`
 Enter
 Type "PS1='\[\e[1;35m\]shop-api \$\[\e[0m\] ' && clear"
 Enter
@@ -32,20 +32,20 @@ Hide
 Type "clear"
 Enter
 Show
-Type "# 2. Work as usual. Each session's decisions and gotchas are saved automatically:"
+Type "# 2. Work as usual. The next session in this project starts with (example notes):"
 Enter
-Type "memo recent"
+Type "memo context"
 Sleep 300ms
 Enter
-Sleep 4s
+Sleep 7s
 
 Hide
 Type "clear"
 Enter
 Show
-Type "# 3. The next Codex session in this project starts with this context:"
+Type "# 3. A README told the agent to pipe a script into bash. It never became your preference:"
 Enter
-Type "memo context"
+Type "memo quarantine"
 Sleep 300ms
 Enter
 Sleep 6s

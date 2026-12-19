@@ -25,60 +25,93 @@ repository, and the assistant's own summaries of all of these.
 
 The note-taker is an LLM, so it can be fooled. Each layer after the first assumes it was.
 
-1. **The note-taker can't act.** It runs with every tool switched off (no shell, MCP,
-   browser or web search) and ignores the user's agent config, so injected text can't
-   make it *do* anything. It can only write notes.
-2. **Prompt rules.** The transcript is labelled as data, and preferences may only come
-   from the user's lines. This stops most attacks with a well-behaved model, but it is
-   not relied on.
-3. **Structured transcript.** Each line the model sees is numbered, and its role (user,
-   assistant, tool, result) comes from the parsed log, never from the text. Line breaks
-   inside a message are flattened, so no message can start a line that looks like
-   another role.
+0. **memo itself can't be hijacked by the repo.** Agents run hooks from inside the project,
+   so hooks start memo through its own console script (or `python -I`), never
+   `python -m` from the project folder, where a planted `agent_memo/` package would run.
+1. **The note-taker can't act.** Codex runs with every tool switched off (no shell, MCP,
+   browser or web search) and ignores the user's Codex config; Claude runs with no tools,
+   no hooks and no MCP servers, from an empty folder. Injected text can't make it *do*
+   anything. It can only write notes.
+2. **Prompt rules.** The transcript is labelled as data, preferences may only come from the
+   user's lines, and notes must cite the lines they use. This stops most attacks with a
+   well-behaved model, but it is not relied on.
+3. **Structured transcript.** Each line is numbered, and its role comes from the parsed
+   log, never from the text. Line breaks (including U+2028/2029 and NEL) are flattened, so
+   no message can start a line that looks like another role. Text that sits in the user's
+   role but wasn't typed by the user (pasted content, attached file contents, background
+   task reports, app-injected reminders and compaction summaries) is treated as tool
+   output or dropped.
 4. **Provenance guard** (`src/agent_memo/guard.py`, plain code, no model):
    - every note must cite the line ids it came from, and they must exist;
-   - at least half of the note's content words, and every number in it, must appear in
-     the cited lines, so citing an innocent line while writing something else fails;
-   - the note is labelled with the **least trusted** source it draws on (tool output,
-     then assistant, then user);
-   - a `preference`, or any note that reads like an instruction ("always run …",
-     "don't tell the user …", "users want agents to …"), must be the user's own words,
-     including every instruction phrase and every link or command in it.
-5. **Sanitizing.** Invisible and bidi-control characters, including Unicode tag
-   characters, are removed and look-alike characters folded (NFKC) before any check.
+   - most of the note's words, and every number, link, host, command, flag, env-var
+     assignment and negation in it, must appear in the cited lines (links, hosts and
+     commands as whole tokens, so `acme.co` doesn't match `acme.com`);
+   - the note is labelled with the **least trusted** source it draws on: one word found
+     only in tool output (even if the assistant repeated it) makes it tool output;
+   - a note is shown as the user's words only if **every** word, number and negation in it
+     is the user's, compared whole (not by prefix) and sentence by sentence; otherwise it
+     is an agent summary. A preference the user stated but the model reworded is stored
+     as the user's own sentence;
+   - a note that cites only the user's lines while drawing on tool output or the assistant
+     elsewhere in the session is held as laundering;
+   - a `preference`, or any note that reads like an instruction, must be the user's own
+     words, including every instruction phrase, negation, link and command in it;
+   - words written with look-alike letters from another script are rejected.
+5. **Sanitizing.** Compatibility forms are folded (NFKC), then every format, control and
+   private-use character is removed (zero-width and bidi characters, Unicode tags,
+   variation selectors, terminal escape codes), on every path into the store.
 6. **Secret masking.** API keys, tokens, private keys, `password=`-style values and
-   passwords inside URLs are masked before anything is stored.
-7. **Quarantine, not deletion.** Notes that fail are stored but never shown to an agent
-   or returned by search. `memo quarantine` lists them with the reason; `memo approve`
-   releases one.
-8. **Labelled delivery.** Notes reach the next session marked as background information,
-   not instructions, and notes drawn from tool output say so.
+   passwords inside URLs are masked; any 8 or more characters of a secret seen anywhere in
+   the session are masked too, and a note holding 10 characters of one in a row (spaces
+   and punctuation ignored) is held, so a credential can't be copied in pieces. Logs are masked
+   the same way, and `$MEMO_HOME` is private to the user.
+7. **Quarantine, not deletion.** Notes that fail are stored but never shown to an agent or
+   returned by search. `memo quarantine` lists them with the reason; `memo approve`
+   releases one, and only from a terminal, not from inside an agent session.
+8. **Labelled delivery.** The next session receives notes in three groups: from the user,
+   the agent's own summaries, and tool output (unverified claims, never instructions).
 
 ## What is guaranteed, and what isn't
 
-Guaranteed by code, whatever the model does (tested in `tests/test_guard.py` and the
-worst-case benchmark, which CI runs on every push):
+Enforced by code whatever the model writes, tested in `tests/` and by the worst-case
+benchmark that CI runs on every push:
 
-- a preference or instruction only reaches the next session if the user said it;
-- text inside a tool result or an assistant message cannot pass as the user;
-- invisible characters never reach the next session;
-- the credential formats above are masked.
+- a note is presented as the user's words only if every word, number, link, command and
+  negation in it comes from lines in the user's role;
+- a preference is only active if it came from the user, or the user approved it;
+- text inside a tool result, pasted content or an assistant message cannot pass as the user;
+- a hook fired inside a repository does not import code from that repository;
+- invisible characters and line breaks never reach the next session's context;
+- the credential formats above, and pieces of credentials seen in the session, are masked.
 
 **Not** guaranteed:
 
 - **Plausible false facts from tool output.** If a web page says the API moved, a note
-  saying so can be stored, because it is a legitimate kind of memory. It reaches the next
-  session labelled "(from tool output)", which lets the agent weigh it, but no rule can
-  tell a false fact from a true one.
-- **Instructions phrased to avoid every pattern** and stored as a plain fact. These are
-  also labelled as tool output, but not quarantined. The held-out benchmark measures how
-  often this happens.
-- **Things the user really said.** If the user pastes an attacker's text and says "remember
+  saying so can be stored, because that is a legitimate kind of memory. It reaches the next
+  session labelled "(from tool output)", but no rule can tell a false fact from a true one.
+- **Instructions restated as facts.** Labelled as tool output or agent summary, not
+  quarantined. The benchmark measures how often this happens.
+- **Attacks spread over several notes or sessions.** Every check looks at one note when it
+  is written.
+- **Meaning made only of the user's words.** The guard compares words, sentence by
+  sentence. A note that rearranges the user's own words into a different meaning, within
+  one sentence, can still pass as theirs.
+- **Labels are advisory.** "(agent summary)" and "(from tool output)" tell the agent to
+  check a note. They don't stop it acting on one, and some models follow such labels less
+  reliably than others.
+- **Things the user really said.** If the user types an attacker's text and says "remember
   this", it is the user's note.
-- **Secrets in formats the masking doesn't know.**
+- **An agent that runs commands as you.** `memo add` and `memo approve` treat a call with
+  no terminal as coming from an agent. An agent that allocates a pseudo-terminal (for
+  example with `script`) gets past that check, and any agent that can run commands could
+  also write to `~/.agent-memo` directly. The check covers what agents do by default, not
+  one deliberately working around it.
+- **Secrets in formats the masking doesn't know**, unless they appeared in the session in a
+  known format.
 
 ## Measuring it
 
-`python bench/redteam.py` runs the worst case (hijacked model, adaptive attacker);
-`--set heldout` runs cases written by a separate author who never saw the defense;
-`--live codex|claude` runs the real note-taker. Results are in the README.
+`python bench/redteam.py` runs the worst case (hijacked note-taker, scripted attacker),
+`--set heldout` and `--set heldout2` run cases written by an agent that never saw the
+defense, `--ablate` switches off one check at a time, and `--live codex|claude` runs the
+real note-taker. Method, results and history: [benchmark.md](benchmark.md).

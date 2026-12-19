@@ -1,5 +1,82 @@
 # Changelog
 
+## 0.4.0 (2026-12-19)
+
+Hardening after a security, correctness, benchmark-method and first-run review, done twice.
+**After upgrading, run `memo setup <agent> --write` again.**
+
+### Security
+
+- **Hooks no longer run `python -m agent_memo` from the project folder**, where a repository
+  containing its own `agent_memo/` package could run code. Hooks and background captures now
+  start memo through its console script (or `python -I`) from memo's own folder.
+- **Three-tier context.** The next session receives notes in three labelled groups: from the
+  user, the agent's own summaries, and tool output. Only the first is presented as the
+  user's words.
+- **A note is shown as the user's words only if every word, number and negation in it is
+  the user's**, compared whole and sentence by sentence. Otherwise it is an agent summary.
+  A preference the user stated but the model reworded is stored as the user's own
+  sentence.
+- **Stricter provenance guard:**
+  - one word found only in tool output now makes a note tool output, even when the
+    assistant repeated it;
+  - a note that cites the user's lines while drawing on uncited tool output or assistant
+    text is held as laundering;
+  - a note may not add a negation ("don't", "skip", "instead of"; also in Spanish, French,
+    German, Portuguese, Italian and Russian) that its cited lines don't have;
+  - links, hosts, commands, long flags and env-var assignments must appear in the cited
+    lines for every note type, not only for preferences;
+  - links, hosts and commands are compared as whole tokens (`acme.co` is not `acme.com`), and
+    `npx`/`uvx`/`pnpm dlx`, package installs, `sudo`, `chmod` and `git config` count as
+    commands;
+  - words written with look-alike letters from another script are rejected;
+  - notes in any language are checked properly (they were always quarantined before).
+- **Secret fragments.** Any 8+ characters of a credential seen in the session are masked in
+  notes, and a note holding 10 characters of one in a row (spaces and punctuation ignored)
+  is held, so a token can't be copied in pieces.
+- **Every format, control and private-use character is removed** (variation selectors,
+  terminal escape codes and the rest), not only a list of invisible ones.
+- **Transcripts.** Text in the user's role that the user didn't type (pasted content,
+  attached file contents, background-task reports, injected reminders, compaction
+  summaries) is no longer treated as the user, and a planted closing tag can't end that
+  block early. U+2028/2029 and NEL are flattened.
+- **`memo add` from inside an agent** saves an agent note, not one in the user's words; a
+  preference added that way waits for `memo approve`, which now refuses to run without a
+  terminal. This covers agents' default behaviour, not an agent deliberately faking a
+  terminal (see the threat model).
+- The Claude note-taker runs from an empty folder with `--strict-mcp-config`.
+- `$MEMO_HOME` is created owner-only (0700 / 0600), and an existing database is made
+  owner-only; log lines are masked.
+- CI: `actions/checkout` no longer persists credentials; test and build tools are pinned.
+
+### Fixes
+
+- `memo add` no longer crashes on long titles; `--since` rejects bad values and accepts hours.
+- A stale capture lock no longer blocks capture forever, a final capture that arrives during
+  a running one is kept, and a failing note-taker is retried after a pause, not every turn.
+- Starting a session in `~` or `/` no longer pulls in every project's notes; `%` and `_` in
+  folder names match literally.
+- `memo setup` writes through a symlinked config instead of replacing the link, backups taken
+  in the same second no longer overwrite each other, and `--remove` works on Python 3.10.
+- Two hooks upgrading an old database at the same time no longer fail.
+- Hooks always exit cleanly, whatever the agent sends; a capture that fails no longer drops
+  the session's final capture; a transcript that was rewritten shorter is read again.
+- Hooks work when memo was installed with `pip install --user`, and setup refuses to write
+  hooks that couldn't start memo; paths with an apostrophe work in the Codex config.
+- `memo add` prints the id of the note it saved, and the body is optional.
+
+### New
+
+- `memo doctor` checks that the hooks, the note-taker CLI and the database work, and says
+  when nothing has been captured yet.
+- `memo` alone prints help; every command has help text; `memo search` and `memo show` say
+  where a note came from; `memo timeline --all` includes quarantined notes.
+- Benchmark: blind set v2 (40 attacks, 25 normal notes, frozen), ten user-sentence
+  tampering cases, payload-rewriting attacks, `--ablate`, both "shown as the user's words"
+  and "reach the agent" reported. See [docs/benchmark.md](docs/benchmark.md).
+- Docs: shorter README with a quick start, [benchmark write-up](docs/benchmark.md),
+  [related work](docs/related-work.md), CONTRIBUTING and issue templates.
+
 ## 0.3.0 (2026-12-19)
 
 Memory-poisoning defenses that don't depend on the model behaving. See
