@@ -33,15 +33,15 @@ correctness, benchmark-method and first-run review, done twice.
   preferences from other projects only fill free slots), adds at most one tool-output note,
   and only when the prompt covers enough of its text or its title.
 - **Titles first at session start.** The user's own words and the latest progress note in
-  full, every other note as a one-line title (`memo show <id>` opens it); notes related to a
+  full (chosen first, so newer notes can't push them out), up to 12 other recent notes as one-line titles (`memo show <id>` opens one); notes related to a
   request arrive in full with it. `MEMO_CONTEXT_STYLE=full` restores full text.
 - **`memo search --sessions`** searches the current project's past session messages (the
   user's and the agent's, each line marked whose, credentials masked, no tool output, kept a
   year; `MEMO_INDEX_SESSIONS=0` turns it off) for when no note covers a question. An agent
   gets the current project's only. Never added to an agent's context on its own.
 - **Token benchmark** (`bench/token_eval.py --pad 50`, in CI): at about 50 notes a project,
-  842 / 784 tokens per question with the answer delivered 98% / 80% (main / blind set),
-  against 2,803 / 1,883 tokens for loading every note and 60% / 40% delivered for 0.3.
+  972 / 831 tokens per question with the answer delivered 98% / 80% (main / blind set),
+  against 2,803 / 1,883 tokens for loading every note and 40% / 38% delivered for a 0.3-style start.
 - **Grounding:** a full date in a note must be in the cited lines or within a week of the
   capture, and a bare number is no longer supported by a longer version number ("3" by
   "boto 3.34").
@@ -57,6 +57,19 @@ correctness, benchmark-method and first-run review, done twice.
 
 ### Security
 
+- **The user's rules can't be retired or crowded out.** A note from the user is replaced only
+  by a newer note of the user's on the same topic, or one the note-taker links to it that
+  states a change (a new number, "moved", "now", "instead"…), never on the
+  note-taker's say-so alone, and the
+  user's notes are chosen first at session start (within the same limit of 12).
+- **Approving shows everything and keeps the source.** `memo quarantine` and `memo approve`
+  print a held note in full; an approved fact keeps its "(from tool output)" label (an approved
+  preference becomes the user's). Only the user's own preferences apply in every project.
+- **Pastes are not the user's words.** Fenced code blocks and markdown quotes in a user
+  message count as quoted text, as does agent-memo's own context if a harness echoes it back.
+- **An agent stays in its project.** `memo context` and `memo add` refuse a `--cwd` outside
+  the current project when an agent runs them, and a note an agent adds that reads like an
+  instruction is held.
 - **An agent sees one project.** `memo search`, `recent` and `show` run by an agent return
   only the current project's notes and the user's own preferences; held notes and commands
   that list every project (`quarantine`, `stats`, `usage`, `sessions`, `timeline`, `export`)

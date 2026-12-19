@@ -255,15 +255,18 @@ taken from the other set: real notes on other subjects, about 50 a project after
 | Tokens per question / delivered, about 50 notes a project | Main set | Blind set |
 |---|---:|---:|
 | Every note, in full | 2,803 / 100% | 1,883 / 100% |
-| Session start only, newest in full (0.3) | 965 / 60% | 807 / 40% |
-| Session start in full + related notes per request | 1,073 / 98% | 913 / 86% |
-| Titles + the user's words at start, related notes per request (0.4 default) | 842 / 98% | 784 / 80% |
+| Session start only, newest in full (0.3) | 910 / 40% | 749 / 38% |
+| Session start in full + related notes per request | 1,002 / 98% | 857 / 82% |
+| Titles + the user's words at start, related notes per request (0.4 default) | 972 / 98% | 831 / 80% |
 
-The titles-first start saves 13-14% against a full start plus recall, close to the 26-31% that
+The titles-first start saves 3% against a full start plus recall, less than the 26-31% that
 [measured progressive-disclosure runs](https://benchclaw.io/agent-progressive-disclosure-token-cost/)
-report, and costs some delivery on the blind set (86% to 80%), since the benchmark does not let
-the agent open a title it sees with `memo show`, as a real one can. The larger effects are the
-other two rows: memory that grows with every note, and a start that only holds the newest.
+report: the user's own notes are always shown in full and chosen first (so a flood of newer
+notes can't push them out), and those dominate a small start. It costs some delivery on the
+blind set (82% to 80%), since the benchmark does not let the agent open a title it sees with
+`memo show`, as a real one can. The larger effects are the other two rows: memory that grows
+with every note, and a start that only holds the newest. (Before the user's notes were chosen
+first, the same rows were 842 / 784 tokens: protecting the user's rules costs about 6-15%.)
 
 The first run of this benchmark on the blind set delivered 70%: per-request recall turned
 away honest notes learned from tool output because the question covered too little of their

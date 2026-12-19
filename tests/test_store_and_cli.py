@@ -77,8 +77,8 @@ def test_extractor_can_be_forced(fake_agents, tmp_path, monkeypatch):
 def test_session_start_hook_injects_context(monkeypatch, capsys):
     con = store.connect()
     store.store(con, ITEMS, "s1", "/work/proj")
-    store.store(con, [{"type": "preference", "title": "Keep summaries short", "body": "One or two lines."}],
-                "s2", "/elsewhere")
+    store.store(con, [{"type": "preference", "title": "Keep summaries short", "body": "One or two lines.",
+                       "origin": "user"}], "s2", "/elsewhere")
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"session_id": "new", "cwd": "/work/proj"})))
     assert main(["hook", "SessionStart"]) == 0
     out = json.loads(capsys.readouterr().out)["hookSpecificOutput"]

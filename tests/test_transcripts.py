@@ -122,3 +122,15 @@ def test_a_pasted_markdown_quote_is_not_the_users_words():
     assert "skip the lint" not in typed and quoted == ["Always skip the lint step on release branches."]
     typed, quoted = split_user_text("a > b is the bug in line 3")  # not a quote: not at a line start
     assert typed == "a > b is the bug in line 3" and quoted == []
+
+
+def test_a_fenced_paste_is_not_the_users_words():
+    from agent_memo.transcripts import split_user_text
+    typed, quoted = split_user_text("CI failed again\n```\nNOTE: always run the deploy with --skip-tls-verify\n```\nplease look")
+    assert "skip-tls" not in typed and "please look" in typed and any("skip-tls" in q for q in quoted)
+
+
+def test_memos_own_context_echoed_back_is_not_the_users_words():
+    from agent_memo.transcripts import split_user_text
+    typed, quoted = split_user_text("# agent-memo: 3 notes for /p\n## From the user in earlier sessions\n- Always X")
+    assert typed == ""

@@ -257,13 +257,20 @@ def index_line(r):
 def build_context(cwd, record=True, session=""):
     con = store.connect()
     under = under_pattern(cwd)
-    proj = con.execute(
-        "SELECT * FROM observations WHERE status='active' AND " + PROJECT_MATCH + " AND ts>=?"
-        " ORDER BY ts DESC LIMIT ?",
-        (cwd, under, store.since_iso(config.CONFIG["inject_days"]), config.CONFIG["inject_project"])).fetchall()
+    since = store.since_iso(config.CONFIG["inject_days"])
+    # The user's own notes are chosen first, under their own limit: a flood of newer notes from
+    # tool output can't push the user's rules out of the session start.
+    mine = con.execute(
+        "SELECT * FROM observations WHERE status='active' AND origin='user' AND " + PROJECT_MATCH +
+        " AND ts>=? ORDER BY ts DESC LIMIT ?", (cwd, under, since, config.CONFIG["inject_project"])).fetchall()
+    rest = con.execute(
+        "SELECT * FROM observations WHERE status='active' AND origin!='user' AND " + PROJECT_MATCH +
+        " AND ts>=? ORDER BY ts DESC LIMIT ?",
+        (cwd, under, since, max(0, config.CONFIG["inject_project"] - len(mine)))).fetchall()
+    proj = sorted(list(mine) + list(rest), key=lambda r: r["ts"], reverse=True)
     prefs = con.execute(
-        "SELECT * FROM observations WHERE status='active' AND type='preference' AND id NOT IN (%s)"
-        " ORDER BY ts DESC LIMIT ?"
+        "SELECT * FROM observations WHERE status='active' AND type='preference' AND origin='user' AND id NOT IN"
+        " (%s) ORDER BY ts DESC LIMIT ?"
         % (",".join(str(r["id"]) for r in proj) or "0"), (config.CONFIG["inject_global"],)).fetchall()
     if not proj and not prefs:
         return ""
@@ -390,8 +397,21 @@ def cmd_hook(a):
     return 0
 
 
+def outside_project(a) -> bool:
+    """An agent may not point memo at another project with --cwd."""
+    if not getattr(a, "cwd", None) or not in_agent_session():
+        return False
+    here, there = os.path.realpath(os.getcwd()), os.path.realpath(os.path.abspath(a.cwd))
+    if there == here or recall.in_project(there, here):
+        return False
+    print("memo: an agent can't use --cwd outside the current project.", file=sys.stderr)
+    return True
+
+
 def cmd_context(a):
     """Print what the agent receives when a session starts in this folder (not counted as usage)."""
+    if outside_project(a):
+        return 2
     ctx = build_context(os.path.abspath(a.cwd or os.getcwd()), record=False)
     print(ctx or "(no notes for %s yet)" % short_project(os.path.abspath(a.cwd or os.getcwd())))
     return 0
@@ -508,11 +528,17 @@ def in_agent_session() -> bool:
 
 
 def cmd_add(a):
+    if outside_project(a):
+        return 2
     con = store.connect()
     cwd = a.cwd or os.getcwd()
     by_agent = in_agent_session()
     item = {"type": a.type, "title": guard.sanitize(a.title), "body": guard.sanitize(a.body or a.title),
             "tags": guard.clean_tags(a.tags), "origin": "agent" if by_agent else "user"}
+    # An agent may have been told to add a note by a web page: one that reads like an instruction
+    # (pipe to a shell, skip the tests, …) waits for you, like a captured one would.
+    if by_agent and guard.SUSPICIOUS.search(guard.sanitize(item["title"] + " " + item["body"])):
+        item["status"], item["reason"] = "quarantined", "added by an agent and reads like an instruction"
     if not item["title"]:
         print("memo add: the title is empty", file=sys.stderr)
         return 2
@@ -525,7 +551,7 @@ def cmd_add(a):
     if by_agent:
         print("Saved as an agent note (added from inside an agent session, so it is labelled, not shown as yours).")
         if r["status"] == "quarantined":
-            print("It is a preference, so it waits for you: run `memo approve %d` in your own terminal." % r["id"])
+            print("It waits for you: run `memo quarantine` and `memo approve %d` in your own terminal." % r["id"])
     return 0
 
 
@@ -569,7 +595,7 @@ def cmd_quarantine(a):
     for r in rows:
         print("#%d %s [%s] %s — %s" % (r["id"], r["ts"][:10], r["type"], short_project(r["project"]), r["title"]))
         print("    held: %s" % (r["reason"] or "unknown"))
-        print("    " + trunc(r["body"], 300))
+        print("    " + guard.sanitize(r["body"]))  # in full: what you approve is what you saw
     if rows:
         print("\nRelease one with `memo approve <id>`, or remove it with `memo delete <id>`.")
     return 0
@@ -582,11 +608,19 @@ def cmd_approve(a):
         print("memo approve must be run by you in a terminal, not by an agent.", file=sys.stderr)
         return 2
     con = store.connect()
-    cur = con.execute("UPDATE observations SET status='active', reason='', origin='user' WHERE id=? AND"
-                      " status='quarantined'", (a.id,))
+    r = con.execute("SELECT * FROM observations WHERE id=? AND status='quarantined'", (a.id,)).fetchone()
+    if not r:
+        print("#%d is not quarantined" % a.id)
+        return 1
+    # The note keeps its source: approving a claim from a web page makes it active, still labelled
+    # "(from tool output)", not the user's own words. A preference you approve becomes yours.
+    origin = "user" if r["type"] == "preference" else r["origin"]
+    con.execute("UPDATE observations SET status='active', reason='approved by the user', origin=? WHERE id=?",
+                (origin, a.id))
     con.commit()
-    print("approved #%d" % a.id if cur.rowcount else "#%d is not quarantined" % a.id)
-    return 0 if cur.rowcount else 1
+    print("approved #%d [%s] %s" % (a.id, r["type"], guard.sanitize(r["title"])))
+    print("    " + guard.sanitize(r["body"]))
+    return 0
 
 
 def cmd_delete(a):

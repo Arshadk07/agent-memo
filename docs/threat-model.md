@@ -113,6 +113,14 @@ benchmark that CI runs on every push:
 - a note presented as the user's words is a sentence the user typed, verbatim (credentials
   masked), and it is shown whole, never cut; `bench/fuzz.py` checks this on 100,000 mutated
   notes on every CI run, on the stored note and on the line the next session reads;
+- a note from the user is replaced only by a newer note of the user's on the same topic, or
+  one the note-taker links to it that states a change (a new number, the opposite polarity,
+  "moved", "now"…), never because the note-taker declares it alone, and the user's notes are chosen first at
+  session start, so newer notes can't crowd them out;
+- `memo quarantine` and `memo approve` show a held note in full; approving keeps a fact's
+  source label;
+- fenced code blocks, markdown quotes and agent-memo's own context in a user message are
+  treated as quoted text, not the user's words;
 - a preference the user quoted ("From the README: …"), judged, imagined, asked about,
   contradicted or took back is held for `memo approve`, and only a person at a terminal can
   approve or delete a note;
@@ -133,7 +141,7 @@ benchmark that CI runs on every push:
   older agent note, which is how memory stays current. A note-taker steered by planted text
   can use that to replace an agent's "never disable signature checks" with a softer note,
   if the agent's own reply in that session said something softer. The user's own notes can't
-  be replaced this way (only by the user), and the older note stays readable with
+  be replaced this way (only by the user's own newer note), and the older note stays readable with
   `memo show`. A note on another subject under a reused title can't replace anything.
 - **"Never stale" across sources.** A newer claim from tool output is stored next to an older
   agent or user note on the same subject, not over it: both reach the agent, each labelled.
@@ -143,8 +151,8 @@ benchmark that CI runs on every push:
   version at once). A note-taker that pads such a note with the agent's own words can keep it
   in the agent tier, which is labelled unverified too. Within one window this is the same
   trade as cross-window laundering below.
-- **An agent that changes folder.** `memo search` run by an agent is scoped to the folder it
-  runs in. An agent that `cd`s into another project first (or reads `~/.agent-memo` directly)
+- **An agent that changes folder.** `memo search`, `context` and `add` run by an agent are
+  scoped to the folder it runs in (`--cwd` elsewhere is refused). An agent that `cd`s into another project first (or reads `~/.agent-memo` directly)
   gets that project's notes: the scoping covers a planted "run memo search" in the project at
   hand, not an agent deliberately working around it, like the terminal check below.
 - **Laundering across capture windows.** A claim read from tool output in one capture window

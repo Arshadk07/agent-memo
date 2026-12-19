@@ -127,6 +127,11 @@ def _gist(title: str, body: str) -> tuple:
     return guard.words(text), guard.negated(text), frozenset(NUMBER.findall(text))
 
 
+# Words that say a fact changed ("moved to", "now", "instead of", "no longer", "switched").
+CHANGE_WORDS = set("""moved now instead switched replaced migrated changed extended reduced raised lowered
+renamed retired deprecated dropped longer anymore""".split())
+
+
 def same_topic(a: str, b: str) -> bool:
     """Two titles name the same topic when they are the same title, or when one's content words
     contain the other's and they share at least two: "Auth refactor status" and "Auth refactor
@@ -177,6 +182,13 @@ def consolidate(con, note: dict, project: str) -> tuple:
         # A declared replacement must still be about the same thing: at least two content words
         # in common, so a hijacked note-taker can't point any note at any other.
         declared_ok = c["id"] == declared and len((words - STOP) & (cw - STOP)) >= 2
+        if c["origin"] == "user":
+            # The user's own words are retired by the user's own newer note on the same topic, or
+            # by one the note-taker links to it only if it states a change (a new number, "moved",
+            # "now", "instead"…): not on the note-taker's say-so alone. A dropped "never" is not
+            # enough: "the migration finished on my laptop" doesn't revoke "never from a laptop".
+            declared_ok = declared_ok and note.get("origin") == "user" and (
+                nums != cnums or bool(set(re.findall(r"[a-z]+", body.lower())) & CHANGE_WORDS))
         if may_replace and (declared_ok or same_topic(title, c["title"])) \
                 and same_subject(body, c["title"], c["body"]):
             replaces.append(c["id"])

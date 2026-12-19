@@ -14,7 +14,7 @@ the decisions, gotchas and "where I left off" notes from each session, replaces 
 things change, and gives the right ones back, when a session starts and with each request.
 
 On memory the size of a real project (about 50 notes), it gets the note that answers a
-question to the agent **80-98%** of the time while using **58-70% fewer tokens** than loading
+question to the agent **80-98%** of the time while using **56-65% fewer tokens** than loading
 every note, and never shows a note that a newer one replaced
 ([measured](#memory-results), including on a blind question set).
 
@@ -35,8 +35,8 @@ it cites, and tells the next session exactly where each note came from: **what y
   page can't overwrite or hide what you said; a newer claim from tool output is kept next to
   an older agent note, not over it.
 - **Light on tokens.** A session starts with your own rules and the latest progress in full,
-  and every other note as a one-line title; the full text of the notes related to each request
-  is added to that request. At about 50 notes a project that is 784-842 tokens per question
+  and up to 12 other recent notes as one-line titles; the full text of the notes related to each request
+  is added to that request. At about 50 notes a project that is 831-972 tokens per question
   against 1,883-2,803 for loading every note, and both budgets are capped
   (`MEMO_CONTEXT_TOKENS`, `MEMO_PROMPT_TOKENS`). `memo usage` shows what memory actually cost.
 - **Recall on every request.** Ask "why does the Stripe webhook keep failing?" and the
@@ -65,7 +65,7 @@ it cites, and tells the next session exactly where each note came from: **what y
   carries one in pieces, or padded with filler characters, is held.
 - **Safe to install and remove.** Setup backs up your config, validates it, only touches
   its own entries, and `--remove` restores it.
-- **Engineered like infrastructure.** 224 tests on Python 3.10 to 3.14, Linux and macOS;
+- **Engineered like infrastructure.** 231 tests on Python 3.10 to 3.14, Linux and macOS;
   type-checked; coverage-gated (95% on the guard); pinned actions; secret scanning; PyPI
   releases from trusted publishing with signed attestations.
 
@@ -167,11 +167,11 @@ reached the agent, not just its title (`python bench/token_eval.py --pad 50`, in
 | Memory tokens per question / answer delivered | Main set | Blind set |
 |---|---:|---:|
 | Load every note | 2,803 / 100% | 1,883 / 100% |
-| Session start only, newest notes in full (0.3) | 965 / 60% | 807 / 40% |
-| **Titles + your words at start, related notes per request (0.4)** | **842 / 98%** | **784 / 80%** |
+| Session start only, newest notes in full (0.3) | 910 / 40% | 749 / 38% |
+| **Titles + your words at start, related notes per request (0.4)** | **972 / 98%** | **831 / 80%** |
 
-So against loading everything (a growing memory file), 58-70% fewer tokens; against 0.3, about
-the same tokens with the answer delivered twice as often. Tokens are estimated at four
+So against loading everything (a growing memory file), 56-65% fewer tokens; against 0.3, about
+10% more tokens with the answer delivered twice as often. Tokens are estimated at four
 characters each, and the sets are small, so read these as regression tests rather than a
 general benchmark; details and history in the
 [benchmark write-up](https://github.com/Arshadk07/agent-memo/blob/main/docs/benchmark.md#recall).

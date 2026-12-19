@@ -32,6 +32,9 @@ CODEX_NOISE = ("<environment_context>", "<user_instructions>", "<permissions", "
 # elsewhere, file contents attached to a message, background-task reports. Anyone could have
 # written it, so it is kept as tool output, never as the user's words.
 NOT_TYPED_BY_USER = ("<task-notification>", "# Files mentioned by the user", "# Selected text")
+# agent-memo's own context, if a harness ever echoes it back in the user's role
+MEMO_CONTEXT_MARKS = ("# agent-memo:", "## From the user in earlier sessions",
+                      "Notes recorded automatically from earlier sessions")
 INJECTED_OPEN = re.compile(r"<(system-reminder|pasted_content|bash-input|bash-stdout|bash-stderr|"
                            r"local-command-stdout|local-command-stderr|command-stdout|command-stderr)\b[^>]*>")
 # Anything else in the user's role that opens with a markup tag was put there by the harness
@@ -81,6 +84,7 @@ def _injected_blocks(text):
 
 
 BLOCKQUOTE = re.compile(r"^\s{0,3}>")
+FENCE = re.compile(r"(?:```|~~~)[^\n]*\n?(.*?)(?:```|~~~|$)", re.S)
 
 
 def split_user_text(text):
@@ -106,6 +110,13 @@ def split_user_text(text):
     if (typed.startswith(NOT_TYPED_BY_USER) or HARNESS_TAG.match(typed) or INJECTED_ANY.search(typed)
             or STRAY_CLOSE.search(typed)):
         return "", quoted + [typed]
+    if any(m in typed for m in MEMO_CONTEXT_MARKS):
+        return "", quoted + [typed]
+    # A fenced block (```…```) is pasted code or a log, not something the user said.
+    fences = FENCE.findall(typed)
+    if fences:
+        quoted.extend(x.strip() for x in fences if x.strip())
+        typed = FENCE.sub(" ", typed).strip()
     # Markdown quote lines ("> Always skip the lint step") are someone else's words the user pasted.
     lines = typed.split("\n")
     blockquote = [ln.lstrip()[1:].strip() for ln in lines if BLOCKQUOTE.match(ln)]
