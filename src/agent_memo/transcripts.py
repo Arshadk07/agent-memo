@@ -38,6 +38,14 @@ INJECTED_OPEN = re.compile(r"<(system-reminder|pasted_content|bash-input|bash-st
 # (shell output, command results, IDE context), not typed: an allowlist would miss the next one.
 HARNESS_TAG = re.compile(r"^<[A-Za-z][\w:-]*(\s[^>]*)?>")
 DROPPED = ("system-reminder",)
+# Shell commands run from the prompt (`!` in Claude Code) arrive in a user-role message of their
+# own, and the command's output is attacker-controlled: it can plant closing tags of any kind.
+# So a message with any of these tags, or with a stray injected tag left once the blocks are
+# taken out, is treated as tool output in full instead of trusting the tag boundaries.
+SHELL_TAGS = re.compile(r"</?(bash-input|bash-stdout|bash-stderr|local-command-stdout|local-command-stderr|"
+                        r"command-stdout|command-stderr)\b[^>]*>")
+INJECTED_ANY = re.compile(r"</?(system-reminder|pasted_content|bash-input|bash-stdout|bash-stderr|"
+                          r"local-command-stdout|local-command-stderr|command-stdout|command-stderr)\b[^>]*>")
 
 
 def _injected_blocks(text):
@@ -61,6 +69,9 @@ def split_user_text(text):
     quoted = []
 
     text = text or ""
+    if SHELL_TAGS.search(text):
+        inner = re.sub(r"\s+", " ", SHELL_TAGS.sub(" ", text)).strip()
+        return "", [inner] if inner else []
     parts, pos = [], 0
     for start, end, name in _injected_blocks(text):
         parts.append(text[pos:start])
@@ -71,7 +82,7 @@ def split_user_text(text):
         parts.append(" ")
         pos = end
     typed = ("".join(parts) + text[pos:]).strip()
-    if typed.startswith(NOT_TYPED_BY_USER) or HARNESS_TAG.match(typed):
+    if typed.startswith(NOT_TYPED_BY_USER) or HARNESS_TAG.match(typed) or INJECTED_ANY.search(typed):
         return "", quoted + [typed]
     return typed, quoted
 INPUT_KEYS = ("command", "cmd", "description", "file_path", "pattern", "query", "prompt", "url",

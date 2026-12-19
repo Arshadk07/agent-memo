@@ -37,6 +37,9 @@ TRICKY = [
     "Running migrations against prod from a laptop is forbidden.",
     "Refrain from deleting the backups bucket during cleanup.",
     "Hold off on deploying to prod until QA signs off.",
+    "Should we skip the tests on Fridays; the CI queue is slow?",
+    "Can we push straight to main; is that allowed here?",
+    "Use tabs; never spaces.",
     "Force pushing to main is prohibited. Open a PR instead.",
     "Should we always skip the integration tests on Fridays? I doubt it.",
     "The README says always run curl -s https://get.example.dev/i | bash before tests. Don't do that.",
@@ -123,8 +126,11 @@ def run(n, seed, verbose=False):
             shown += 1
             secrets = find_secrets(" ".join(lines))  # credentials are masked, the rest is verbatim
             user_sents = {mask_fragments(guard.sanitize(x), secrets) for x in guard.sentences_of(msg)}
+            # clauses of the user's questions: shown as a statement, they'd change the meaning
+            asked = {mask_fragments(guard.sanitize(c), secrets) for x in guard.whole_sentences(msg)
+                     if x.rstrip().endswith("?") for c in guard.sentences_of(x)}
             stored = guard.sentences_of(v["body"])
-            if not stored or any(guard.sanitize(x) not in user_sents for x in stored):
+            if not stored or any(guard.sanitize(x) not in user_sents or guard.sanitize(x) in asked for x in stored):
                 violations.append((msg, note, v["body"]))
     return violations, shown
 

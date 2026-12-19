@@ -196,6 +196,12 @@ def exact_words(s: str) -> set:
     return set(exact_seq(s))
 
 
+def whole_sentences(text: str) -> list:
+    """The user's sentences, split only at . ! ? so a clause before a ';' keeps the mood of its
+    sentence: the first half of "Should we skip the tests on Fridays; CI is slow?" is a question."""
+    return [x for x in re.split(r"(?<=[.!?])\s+", sanitize(text)) if x.strip()]
+
+
 def sentences_of(text: str) -> list:
     return [x for x in re.split(r"(?<=[.!?;])\s+", sanitize(text)) if x.strip()]
 
@@ -249,7 +255,7 @@ def preference_problem(note: str, user_texts) -> str:
     someone else wants, contradict it, or take it back in a later message. `user_texts` is every
     user message in the session, in order. Such notes are held for `memo approve`."""
     nw = words(note)
-    sents = [x for t in user_texts for x in re.split(r"(?<=[.!?;])\s+", sanitize(t)) if x.strip()]
+    sents = [x for t in user_texts for x in whole_sentences(t)]
     used = [i for i, x in enumerate(sents) if words(x) & nw]
     if not used:
         return ""
@@ -508,7 +514,7 @@ def _layer_user_words(n: _Note):
     ux_numbers = strict_numbers(n.user_all_text)
     extra = (exact_words(n.text) - exact_words(n.user_all_text)) or {
         x for x in strict_numbers(n.text) if x not in ux_numbers and not any(c.startswith(x + ".") for c in ux_numbers)}
-    user_sents = [x for t in n.groups["user"] for x in sentences_of(t)]
+    user_sents = [x for t in n.groups["user"] for x in whole_sentences(t)]
     parts = [x for x in sentences_of(n.out["body"]) if exact_seq(x)] or \
         [x for x in sentences_of(n.out["title"]) if exact_seq(x)]
     restated: list = []
