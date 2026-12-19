@@ -431,7 +431,8 @@ def test_the_preference_check_is_linear():
     lines = ["USER: " + " ".join("Rule %d is use tabs in module m%d." % (i, i) for i in range(2000))]
     t = time.time()
     check(dict(type="preference", title="tabs", body="Rule 5 is use tabs in module m5.", evidence=[1]), lines)
-    assert time.time() - t < 1.0
+    # About 0.2 s locally; a quadratic check takes about 30 s. The margin is for slow CI runners.
+    assert time.time() - t < 3.0
 
 
 def test_an_agent_cannot_delete_notes(memo_home, monkeypatch, capsys):
