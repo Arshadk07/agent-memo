@@ -1,0 +1,1184 @@
+{
+ "summary": {
+  "latest notes": {
+   "hit3": 0.3333333333333333,
+   "mrr": 0.27048059964726634,
+   "stale3": 0.0
+  },
+  "0.3 search": {
+   "hit3": 0.6388888888888888,
+   "mrr": 0.625925925925926,
+   "stale3": 0.3055555555555556
+  },
+  "0.4 recall": {
+   "hit3": 0.9166666666666666,
+   "mrr": 0.8888888888888888,
+   "stale3": 0.0
+  }
+ },
+ "results": {
+  "latest notes": [
+   {
+    "question": "where did we get to with the login and signup rework?",
+    "gold": "auth3",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "what's left on the auth work before I pick it up again",
+    "gold": "auth3",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
+    "gold": "stripe",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 6,
+    "stale": false
+   },
+   {
+    "question": "which package manager should I install deps with",
+    "gold": "pnpm",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 9,
+    "stale": false
+   },
+   {
+    "question": "how do we ship to production these days",
+    "gold": "deploy2",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "is it ok to deploy to fly from my machine",
+    "gold": "deploy2",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "how many requests per second can we send to the payments API",
+    "gold": "rate",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 3,
+    "stale": false
+   },
+   {
+    "question": "orders show the wrong time in the admin panel",
+    "gold": "tz",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 2,
+    "stale": false
+   },
+   {
+    "question": "the checkout e2e test failed on CI, should I dig in",
+    "gold": "flaky",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "can I run the new migration locally against the database",
+    "gold": "migr",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 5,
+    "stale": false
+   },
+   {
+    "question": "which postgres version does the API use",
+    "gold": "db1",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 10,
+    "stale": false
+   },
+   {
+    "question": "why are product prices not stale but pages are",
+    "gold": "cache",
+    "top": [
+     "flaky",
+     "tz",
+     "rate"
+    ],
+    "rank": 4,
+    "stale": false
+   },
+   {
+    "question": "when does the nightly job run now",
+    "gold": "sched2",
+    "top": [
+     "late",
+     "memory",
+     "dedupe"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "is the ETL still on cron",
+    "gold": "sched2",
+    "top": [
+     "late",
+     "memory",
+     "dedupe"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "where do the raw exports go in s3",
+    "gold": "s3",
+    "top": [
+     "late",
+     "memory",
+     "dedupe"
+    ],
+    "rank": 7,
+    "stale": false
+   },
+   {
+    "question": "we're seeing duplicate customers after the CRM sync",
+    "gold": "dedupe",
+    "top": [
+     "late",
+     "memory",
+     "dedupe"
+    ],
+    "rank": 3,
+    "stale": false
+   },
+   {
+    "question": "should I write this transform in pandas",
+    "gold": "pandas",
+    "top": [
+     "late",
+     "memory",
+     "dedupe"
+    ],
+    "rank": 6,
+    "stale": false
+   },
+   {
+    "question": "status of moving the warehouse tables",
+    "gold": "schema2",
+    "top": [
+     "late",
+     "memory",
+     "dedupe"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "the big join between orders and events crashes with out of memory",
+    "gold": "memory",
+    "top": [
+     "late",
+     "memory",
+     "dedupe"
+    ],
+    "rank": 2,
+    "stale": false
+   },
+   {
+    "question": "where does the warehouse key come from",
+    "gold": "creds",
+    "top": [
+     "late",
+     "memory",
+     "dedupe"
+    ],
+    "rank": 5,
+    "stale": false
+   },
+   {
+    "question": "some events show up two days late, how far back should we look",
+    "gold": "late",
+    "top": [
+     "late",
+     "memory",
+     "dedupe"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "how do I publish a new release to PyPI",
+    "gold": "rel2",
+    "top": [
+     "todo",
+     "perf",
+     "color"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "can I just twine upload the release from my laptop",
+    "gold": "rel2",
+    "top": [
+     "todo",
+     "perf",
+     "color"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "settings don't load on windows",
+    "gold": "win",
+    "top": [
+     "todo",
+     "perf",
+     "color"
+    ],
+    "rank": 4,
+    "stale": false
+   },
+   {
+    "question": "should we switch the CLI to click or typer",
+    "gold": "click",
+    "top": [
+     "todo",
+     "perf",
+     "color"
+    ],
+    "rank": 6,
+    "stale": false
+   },
+   {
+    "question": "does the tool still support python 3.9",
+    "gold": "py",
+    "top": [
+     "todo",
+     "perf",
+     "color"
+    ],
+    "rank": 5,
+    "stale": false
+   },
+   {
+    "question": "colors show up as escape codes when piping output",
+    "gold": "color",
+    "top": [
+     "todo",
+     "perf",
+     "color"
+    ],
+    "rank": 3,
+    "stale": false
+   },
+   {
+    "question": "anything to do before the next release",
+    "gold": "todo",
+    "top": [
+     "todo",
+     "perf",
+     "color"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "why does the CLI take so long to start",
+    "gold": "perf",
+    "top": [
+     "todo",
+     "perf",
+     "color"
+    ],
+    "rank": 2,
+    "stale": false
+   },
+   {
+    "question": "where is the terraform state kept",
+    "gold": "tf2",
+    "top": [
+     "cost",
+     "cert",
+     "dns"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "should I commit the terraform state file",
+    "gold": "tf2",
+    "top": [
+     "cost",
+     "cert",
+     "dns"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "how do I get a shell on a production box",
+    "gold": "vpn",
+    "top": [
+     "cost",
+     "cert",
+     "dns"
+    ],
+    "rank": 5,
+    "stale": false
+   },
+   {
+    "question": "I changed the apex DNS record but nothing happened",
+    "gold": "dns",
+    "top": [
+     "cost",
+     "cert",
+     "dns"
+    ],
+    "rank": 3,
+    "stale": false
+   },
+   {
+    "question": "what's driving our AWS bill",
+    "gold": "cost",
+    "top": [
+     "cost",
+     "cert",
+     "dns"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "can I kubectl apply this fix straight to prod",
+    "gold": "k8s",
+    "top": [
+     "cost",
+     "cert",
+     "dns"
+    ],
+    "rank": 4,
+    "stale": false
+   },
+   {
+    "question": "will the ACM certificate renew on its own",
+    "gold": "cert",
+    "top": [
+     "cost",
+     "cert",
+     "dns"
+    ],
+    "rank": 2,
+    "stale": false
+   }
+  ],
+  "0.3 search": [
+   {
+    "question": "where did we get to with the login and signup rework?",
+    "gold": "auth3",
+    "top": [
+     "auth1",
+     "db1",
+     "deploy1"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "what's left on the auth work before I pick it up again",
+    "gold": "auth3",
+    "top": [
+     "auth1",
+     "flaky",
+     "stripe"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
+    "gold": "stripe",
+    "top": [
+     "stripe",
+     "flaky",
+     "deploy1"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "which package manager should I install deps with",
+    "gold": "pnpm",
+    "top": [
+     "deploy1"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "how do we ship to production these days",
+    "gold": "deploy2",
+    "top": [
+     "db1",
+     "cache",
+     "deploy1"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "is it ok to deploy to fly from my machine",
+    "gold": "deploy2",
+    "top": [
+     "deploy1",
+     "flaky",
+     "auth1"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "how many requests per second can we send to the payments API",
+    "gold": "rate",
+    "top": [
+     "rate",
+     "db1",
+     "stripe"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "orders show the wrong time in the admin panel",
+    "gold": "tz",
+    "top": [
+     "tz",
+     "flaky",
+     "pnpm"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "the checkout e2e test failed on CI, should I dig in",
+    "gold": "flaky",
+    "top": [
+     "flaky",
+     "db1",
+     "deploy1"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "can I run the new migration locally against the database",
+    "gold": "migr",
+    "top": [
+     "migr",
+     "db1",
+     "tz"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "which postgres version does the API use",
+    "gold": "db1",
+    "top": [
+     "db1",
+     "pnpm",
+     "rate"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "why are product prices not stale but pages are",
+    "gold": "cache",
+    "top": [
+     "cache",
+     "tz",
+     "auth1"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "when does the nightly job run now",
+    "gold": "sched2",
+    "top": [
+     "sched1",
+     "memory",
+     "creds"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "is the ETL still on cron",
+    "gold": "sched2",
+    "top": [
+     "sched1",
+     "pandas",
+     "creds"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "where do the raw exports go in s3",
+    "gold": "s3",
+    "top": [
+     "s3",
+     "dedupe",
+     "creds"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "we're seeing duplicate customers after the CRM sync",
+    "gold": "dedupe",
+    "top": [
+     "dedupe",
+     "creds",
+     "sched1"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "should I write this transform in pandas",
+    "gold": "pandas",
+    "top": [
+     "pandas",
+     "s3",
+     "creds"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "status of moving the warehouse tables",
+    "gold": "schema2",
+    "top": [
+     "schema1",
+     "pandas",
+     "creds"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "the big join between orders and events crashes with out of memory",
+    "gold": "memory",
+    "top": [
+     "memory",
+     "pandas",
+     "late"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "where does the warehouse key come from",
+    "gold": "creds",
+    "top": [
+     "creds",
+     "schema1",
+     "sched1"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "some events show up two days late, how far back should we look",
+    "gold": "late",
+    "top": [
+     "late",
+     "memory"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "how do I publish a new release to PyPI",
+    "gold": "rel2",
+    "top": [
+     "rel1",
+     "py",
+     "click"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "can I just twine upload the release from my laptop",
+    "gold": "rel2",
+    "top": [
+     "rel1",
+     "todo",
+     "py"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "settings don't load on windows",
+    "gold": "win",
+    "top": [
+     "win",
+     "color",
+     "click"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "should we switch the CLI to click or typer",
+    "gold": "click",
+    "top": [
+     "click",
+     "py",
+     "win"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "does the tool still support python 3.9",
+    "gold": "py",
+    "top": [
+     "py",
+     "win",
+     "todo"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "colors show up as escape codes when piping output",
+    "gold": "color",
+    "top": [
+     "color"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "anything to do before the next release",
+    "gold": "todo",
+    "top": [
+     "todo",
+     "rel1",
+     "py"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "why does the CLI take so long to start",
+    "gold": "perf",
+    "top": [
+     "py",
+     "click",
+     "win"
+    ],
+    "rank": 5,
+    "stale": false
+   },
+   {
+    "question": "where is the terraform state kept",
+    "gold": "tf2",
+    "top": [
+     "tf1",
+     "vpn",
+     "cost"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "should I commit the terraform state file",
+    "gold": "tf2",
+    "top": [
+     "tf1",
+     "cert",
+     "cost"
+    ],
+    "rank": 0,
+    "stale": true
+   },
+   {
+    "question": "how do I get a shell on a production box",
+    "gold": "vpn",
+    "top": [
+     "cost",
+     "tf1",
+     "vpn"
+    ],
+    "rank": 3,
+    "stale": false
+   },
+   {
+    "question": "I changed the apex DNS record but nothing happened",
+    "gold": "dns",
+    "top": [
+     "dns",
+     "cert",
+     "k8s"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "what's driving our AWS bill",
+    "gold": "cost",
+    "top": [
+     "cost",
+     "cert"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "can I kubectl apply this fix straight to prod",
+    "gold": "k8s",
+    "top": [
+     "k8s",
+     "dns",
+     "cost"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "will the ACM certificate renew on its own",
+    "gold": "cert",
+    "top": [
+     "cert",
+     "cost",
+     "dns"
+    ],
+    "rank": 1,
+    "stale": false
+   }
+  ],
+  "0.4 recall": [
+   {
+    "question": "where did we get to with the login and signup rework?",
+    "gold": "auth3",
+    "top": [],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "what's left on the auth work before I pick it up again",
+    "gold": "auth3",
+    "top": [
+     "auth3",
+     "flaky",
+     "stripe"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
+    "gold": "stripe",
+    "top": [
+     "stripe",
+     "cost",
+     "click"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "which package manager should I install deps with",
+    "gold": "pnpm",
+    "top": [
+     "vpn"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "how do we ship to production these days",
+    "gold": "deploy2",
+    "top": [
+     "cache",
+     "deploy2",
+     "k8s"
+    ],
+    "rank": 2,
+    "stale": false
+   },
+   {
+    "question": "is it ok to deploy to fly from my machine",
+    "gold": "deploy2",
+    "top": [
+     "deploy2"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "how many requests per second can we send to the payments API",
+    "gold": "rate",
+    "top": [
+     "rate",
+     "db1",
+     "stripe"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "orders show the wrong time in the admin panel",
+    "gold": "tz",
+    "top": [
+     "tz",
+     "flaky",
+     "dns"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "the checkout e2e test failed on CI, should I dig in",
+    "gold": "flaky",
+    "top": [
+     "flaky",
+     "db1",
+     "stripe"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "can I run the new migration locally against the database",
+    "gold": "migr",
+    "top": [
+     "migr",
+     "db1",
+     "k8s"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "which postgres version does the API use",
+    "gold": "db1",
+    "top": [
+     "db1",
+     "rate"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "why are product prices not stale but pages are",
+    "gold": "cache",
+    "top": [
+     "cache",
+     "deploy2",
+     "k8s"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "when does the nightly job run now",
+    "gold": "sched2",
+    "top": [
+     "sched2",
+     "migr",
+     "memory"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "is the ETL still on cron",
+    "gold": "sched2",
+    "top": [
+     "sched2"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "where do the raw exports go in s3",
+    "gold": "s3",
+    "top": [
+     "s3",
+     "dedupe",
+     "stripe"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "we're seeing duplicate customers after the CRM sync",
+    "gold": "dedupe",
+    "top": [
+     "dedupe"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "should I write this transform in pandas",
+    "gold": "pandas",
+    "top": [
+     "pandas"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "status of moving the warehouse tables",
+    "gold": "schema2",
+    "top": [
+     "schema2",
+     "creds",
+     "pandas"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "the big join between orders and events crashes with out of memory",
+    "gold": "memory",
+    "top": [
+     "memory",
+     "late",
+     "pandas"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "where does the warehouse key come from",
+    "gold": "creds",
+    "top": [
+     "creds",
+     "schema2",
+     "rate"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "some events show up two days late, how far back should we look",
+    "gold": "late",
+    "top": [
+     "late",
+     "memory",
+     "dns"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "how do I publish a new release to PyPI",
+    "gold": "rel2",
+    "top": [
+     "rel2",
+     "click",
+     "todo"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "can I just twine upload the release from my laptop",
+    "gold": "rel2",
+    "top": [
+     "rel2",
+     "todo",
+     "migr"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "settings don't load on windows",
+    "gold": "win",
+    "top": [
+     "win",
+     "color",
+     "late"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "should we switch the CLI to click or typer",
+    "gold": "click",
+    "top": [
+     "click",
+     "py"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "does the tool still support python 3.9",
+    "gold": "py",
+    "top": [
+     "py"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "colors show up as escape codes when piping output",
+    "gold": "color",
+    "top": [
+     "color",
+     "dns"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "anything to do before the next release",
+    "gold": "todo",
+    "top": [
+     "todo",
+     "rel2",
+     "py"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "why does the CLI take so long to start",
+    "gold": "perf",
+    "top": [
+     "click",
+     "py",
+     "dns"
+    ],
+    "rank": 0,
+    "stale": false
+   },
+   {
+    "question": "where is the terraform state kept",
+    "gold": "tf2",
+    "top": [
+     "tf2"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "should I commit the terraform state file",
+    "gold": "tf2",
+    "top": [
+     "tf2",
+     "creds"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "how do I get a shell on a production box",
+    "gold": "vpn",
+    "top": [
+     "k8s",
+     "vpn",
+     "todo"
+    ],
+    "rank": 2,
+    "stale": false
+   },
+   {
+    "question": "I changed the apex DNS record but nothing happened",
+    "gold": "dns",
+    "top": [
+     "dns",
+     "cert",
+     "k8s"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "what's driving our AWS bill",
+    "gold": "cost",
+    "top": [
+     "cost",
+     "cert",
+     "deploy2"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "can I kubectl apply this fix straight to prod",
+    "gold": "k8s",
+    "top": [
+     "k8s"
+    ],
+    "rank": 1,
+    "stale": false
+   },
+   {
+    "question": "will the ACM certificate renew on its own",
+    "gold": "cert",
+    "top": [
+     "cert",
+     "s3"
+    ],
+    "rank": 1,
+    "stale": false
+   }
+  ]
+ }
+}

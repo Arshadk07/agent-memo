@@ -9,8 +9,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/Arshadk07/agent-memo/blob/main/LICENSE)
 
 **agent-memo** is local memory for AI coding agents. It works with **Codex** and **Claude
-Code**: it captures the decisions, gotchas and "where I left off" notes from each session
-and gives them back when the next session starts in the same project.
+Code**: it captures the decisions, gotchas and "where I left off" notes from each session,
+keeps them current as things change, and gives the right ones back: when a session starts,
+and again with each request you make.
 
 Memory turns one prompt injection into a permanent one: a poisoned README read today can
 steer every session after it. agent-memo is built for that threat. It assumes the model
@@ -22,6 +23,14 @@ it cites, and tells the next session exactly where each note came from: **what y
 
 - **Two agents, one memory.** Codex and Claude Code share one local SQLite file with
   full-text search. No server, no API key, no dependencies beyond Python.
+- **Recall on every request.** Ask "why does the Stripe webhook keep failing?" and the
+  gotcha a session found last month is added to that turn, ranked by how well it matches,
+  how recent it is, where it came from and which project it belongs to. It takes about
+  40 ms and never repeats a note within a session.
+- **Memory that stays current.** A newer note on the same topic replaces the older one
+  ("deploys moved from Fly.io to ECS"), and the same note seen again is merged, so the
+  agent isn't handed what used to be true. Only an equally or more trusted source can
+  replace a note: a web page can't overwrite what you said.
 - **Your words, verbatim.** A note is shown as yours only if it restates sentences you
   typed, and it is then stored as those exact sentences: nothing the model wrote survives
   under your name. Everything else is labelled by its least trusted source, or quarantined
@@ -38,7 +47,7 @@ it cites, and tells the next session exactly where each note came from: **what y
   carries one in pieces, or padded with filler characters, is held.
 - **Safe to install and remove.** Setup backs up your config, validates it, only touches
   its own entries, and `--remove` restores it.
-- **Engineered like infrastructure.** 173 tests on Python 3.10 to 3.14, Linux and macOS;
+- **Engineered like infrastructure.** 185 tests on Python 3.10 to 3.14, Linux and macOS;
   type-checked; coverage-gated (97% on the guard); pinned actions; secret scanning; PyPI
   releases from trusted publishing with signed attestations.
 
@@ -94,6 +103,7 @@ flowchart LR
     D -- "agent summary / tool output" --> L["Labelled"] --> E
     D -- "fails a check" --> Q["Quarantine<br/>memo approve"]
     E -- "SessionStart" --> G["Next session:<br/>yours · agent's · tool output"]
+    E -- "each prompt: ranked recall" --> G
 ```
 
 - **Capture.** The agents' own hooks fire at the end of a turn, before compaction and at
@@ -108,8 +118,28 @@ flowchart LR
   negations, links and commands are in them), origin (the least trusted source a note draws
   on; laundering is held), user words (a note shown as yours is stored as your exact
   sentences) and policy (preferences and instructions must be yours, and meant).
+- **Consolidation.** Before a note is stored, a newer note on the same topic and of the same
+  type replaces the older one (kept for `memo show`), and a note the project already has is
+  marked seen again instead of stored twice.
 - **Recall.** When a session starts, the notes for that folder are added to its context,
-  grouped by source. Agents can also search on request through two bundled skills.
+  grouped by source. With each prompt, the few notes most related to it are added too, with
+  the same labels. Agents can also search on request through two bundled skills.
+
+## Memory results
+
+Does the right note come back? 36 questions a developer would ask later, over four
+projects' memory written across three months (`python bench/recall_eval.py`, run in CI):
+
+| | Right note in the top 3 | MRR | Outdated note in the top 3 |
+|---|---:|---:|---:|
+| Newest notes only | 33% | 0.27 | 0% |
+| Keyword search (agent-memo 0.3) | 64% | 0.63 | 31% |
+| **Ranked recall with consolidation (0.4)** | **92%** | **0.89** | **0%** |
+
+The questions are worded the way people ask ("is the ETL still on cron?"), not copied from
+the notes. The set is small and written by the author, so read it as a regression test for
+ranking, not a general memory benchmark; details in the
+[benchmark write-up](https://github.com/Arshadk07/agent-memo/blob/main/docs/benchmark.md#recall).
 
 ## Security results
 
@@ -162,6 +192,7 @@ added that way waits for your `memo approve`.
 | Variable | Default | Purpose |
 |---|---|---|
 | `MEMO_HOME` | `~/.agent-memo` | Database, logs, prompt override |
+| `MEMO_RECALL_PER_PROMPT` | `3` | Related notes added to each prompt; `0` turns it off |
 | `MEMO_EXTRACTOR` | `auto` | `codex` or `claude` to force one extractor for every session |
 | `MEMO_CODEX_MODEL` | Codex built-in default | Model for `codex exec` extraction (runs with low reasoning effort; your `config.toml` is not read) |
 | `MEMO_CLAUDE_MODEL` | `haiku` | Model for `claude -p` extraction |

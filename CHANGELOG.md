@@ -2,8 +2,21 @@
 
 ## 0.4.0 (2026-12-19)
 
-Hardening after a security, correctness, benchmark-method and first-run review, done twice.
+Recall with every request, memory that stays current, and hardening after a security,
+correctness, benchmark-method and first-run review, done twice.
 **After upgrading, run `memo setup <agent> --write` again.**
+
+### Memory
+
+- **Recall on every request.** A `UserPromptSubmit` hook adds the notes most related to each
+  prompt (ranked by match, recency, source and project; never repeated within a session).
+  `memo search` uses the same ranking. Re-run `memo setup <agent> --write` to add the hook;
+  `memo doctor` says when it is missing. `MEMO_RECALL_PER_PROMPT` sets how many (0: off).
+- **Memory that stays current.** A newer note on the same topic replaces the older one (it
+  used to be dropped when the titles matched, so the stale note stayed), and the same note
+  seen again is merged. Only an equally or more trusted source can replace a note.
+- **Recall benchmark** (`bench/recall_eval.py`, in CI): 92% Hit@3 and 0% stale, against 64%
+  and 31% for 0.3's keyword search.
 
 ### Security
 
