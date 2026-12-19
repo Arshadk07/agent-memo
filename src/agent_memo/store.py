@@ -3,6 +3,7 @@ import datetime as dt
 import hashlib
 import os
 import sqlite3
+import weakref
 
 from . import config, guard, recall
 from .redaction import redact  # noqa: F401 - store.redact is part of the API
@@ -84,6 +85,31 @@ def private_home():
     return home
 
 
+class _Connection(sqlite3.Connection):
+    """A plain connection that can be tracked weakly (the built-in type can't), so `close_all`
+    closes what a command opened without keeping connections alive for long-running callers."""
+
+
+_OPEN: "weakref.WeakSet[_Connection]" = weakref.WeakSet()
+
+
+def open_connections() -> set:
+    return set(_OPEN)
+
+
+def close_all(keep=frozenset()) -> None:
+    """Close the connections this process opened, except those in `keep` (memo runs one command
+    and exits; a caller that already held a connection keeps it)."""
+    for con in list(_OPEN):
+        if con in keep:
+            continue
+        try:
+            con.close()
+        except sqlite3.Error:
+            pass
+        _OPEN.discard(con)
+
+
 def connect() -> sqlite3.Connection:
     private_home()
     db = config.db_path()
@@ -94,7 +120,8 @@ def connect() -> sqlite3.Connection:
             os.chmod(db, 0o600)
         except OSError:
             pass
-    con = sqlite3.connect(str(db), timeout=10)
+    con = sqlite3.connect(str(db), timeout=10, factory=_Connection)
+    _OPEN.add(con)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(SCHEMA)
@@ -198,7 +225,21 @@ def store(con, items, session_id, project, agent="", source="auto", ids=None, co
             "status,origin,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (now_iso(), session_id, project, agent, typ, title, body, tags[:200], source,
              h, status, str(o.get("origin", ""))[:20], reason[:200]))
-        if not cur.rowcount:  # an active note already has this title: keep everything as it was
+        holder = None if cur.rowcount else con.execute(
+            "SELECT origin FROM observations WHERE hash=? AND status='active'", (h,)).fetchone()
+        new_trust = recall.TRUST.get(str(o.get("origin", "user" if source == "manual" else "")))
+        if holder is not None and status == "active" and consolidate and new_trust is not None \
+                and new_trust >= recall.TRUST.get(holder["origin"], 99):
+            # An active note already has this title but says something else (it would have been
+            # skipped or replaced above). A note from a source trusted at least as much is kept
+            # too, so a title taken first (say by tool output) can't drop a newer, better note.
+            cur = con.execute(
+                "INSERT OR IGNORE INTO observations(ts,session_id,project,agent,type,title,body,tags,source,"
+                "hash,status,origin,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (now_iso(), session_id, project, agent, typ, title, body, tags[:200], source,
+                 h + ":" + hashlib.sha1(body.encode()).hexdigest()[:12], status, str(o.get("origin", ""))[:20],
+                 reason[:200]))
+        if not cur.rowcount:  # the same note is already there: keep everything as it was
             con.execute("ROLLBACK TO memo_note")
             con.execute("RELEASE memo_note")
             continue

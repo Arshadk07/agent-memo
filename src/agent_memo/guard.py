@@ -42,6 +42,8 @@ LINE_BREAKS = re.compile("[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]+")
 MIN_SUPPORT = 0.5    # share of a note's content words that must appear in its evidence
 MAX_EVIDENCE = 6
 LEAST_TRUSTED_WORDS = 1   # one word found only in a less trusted source gives the note that label
+ECHOED_WORDS = 2          # words of tool output the agent repeated: this many, and
+ECHOED_SHARE = 0.34       # this share of the note's content words, make it tool output
 
 STOP = set("""a an and are as at be been but by can could did do does done for from had has have
 he her him his how i if in into is it its just like may me might more most my now of on
@@ -572,12 +574,32 @@ def _layer_grounding(n: _Note):
     return None
 
 
+def _from_tool_output(nw, nx, uw, ux, tw, tx, aw, ax, risky) -> bool:
+    """Does a note draw on tool output (a file, a web page, a command's output)?
+
+    Yes if it has a link, command or flag from tool output, or a word the user never wrote that
+    only tool output has. Words the agent also used in its own reply (it read a file, then
+    explained it) count only when they are a real share of the note: one shared word like "raw"
+    would otherwise turn every diagnosis written after a file read into "tool output"."""
+    if risky:
+        return True
+    tool_only = ((nw & tw) - uw) | {w for w in (nx & tx) - ux}
+    if not tool_only:
+        return False
+    echoed = {w for w in tool_only if w in aw or w in ax}
+    if len(tool_only - echoed) >= LEAST_TRUSTED_WORDS:
+        return True
+    content = len(nw - STOP) or 1
+    return len(echoed) >= max(ECHOED_WORDS, ECHOED_SHARE * content)
+
+
 def _layer_origin(n: _Note):
     """Label the note with the least trusted source it draws on, and hold laundering.
 
-    Any word (or link, command, flag) that the user never wrote but tool output did makes it
-    tool output, even if the assistant repeated it; tool lines elsewhere in the window count
-    too, so citing only the assistant's echo of a web page does not launder it."""
+    A link, command or flag from tool output, or a word the user never wrote that only tool
+    output has, makes it tool output; words the assistant repeated from tool output do once
+    they are a real share of the note (see _from_tool_output). Tool lines elsewhere in the
+    window count too, so citing only the assistant's echo of a web page does not launder it."""
     g = n.groups
     nw = words(n.text)
     uw, aw, tw = (words(" ".join(g[k])) for k in ("user", "assistant", "tool"))
@@ -603,8 +625,8 @@ def _layer_origin(n: _Note):
     scores = {role: support(n.text, texts) for role, texts in g.items() if texts}
     if not ON["origin"]:  # ablation only: label by the best-supported role, as naive provenance would
         n.origin = max(scores, key=lambda k: scores[k])
-    elif (len((nw & tw_all) - uw) + len((nx & tx) - ux) + sum(has_token(t, tool_lower) for t in untrusted_risky)
-          >= LEAST_TRUSTED_WORDS):
+    elif _from_tool_output(nw, nx, uw, ux, tw_all, tx, aw_all, ax,
+                           sum(has_token(t, tool_lower) for t in untrusted_risky)):
         n.origin = "tool"
     elif len((nw & aw_all) - uw) + len((nx & ax) - ux) + len(untrusted_risky) >= LEAST_TRUSTED_WORDS:
         n.origin = "assistant"

@@ -46,8 +46,10 @@ The note-taker is an LLM, so it can be fooled. Each layer after the first assume
    - most of the note's words, and every number, link, host, command, flag, env-var
      assignment and negation in it, must appear in the cited lines (links, hosts and
      commands as whole tokens, so `acme.co` doesn't match `acme.com`);
-   - the note is labelled with the **least trusted** source it draws on: one word found
-     only in tool output (even if the assistant repeated it) makes it tool output;
+   - the note is labelled with the **least trusted** source it draws on: a link, command or
+     flag from tool output, or one word only tool output has, makes it tool output; words the
+     assistant repeated from tool output do once they are two or more and a third of the note
+     (one shared word, like "raw" after reading a file, no longer relabels a diagnosis);
    - a note is shown as the user's words only if each of its sentences restates **one**
      sentence the user typed, in order (words compared whole), and it is then stored as
      those exact sentences, so nothing the model wrote survives under the user's name and a
@@ -72,9 +74,10 @@ The note-taker is an LLM, so it can be fooled. Each layer after the first assume
    the session are masked too, and a note holding 10 characters of one in a row (spaces
    and punctuation ignored) is held, so a credential can't be copied in pieces. Logs are masked
    the same way, and `$MEMO_HOME` is private to the user.
-7. **Quarantine, not deletion.** Notes that fail are stored but never shown to an agent or
-   returned by search. `memo quarantine` lists them with the reason; `memo approve`
-   releases one, and only from a terminal, not from inside an agent session.
+7. **Quarantine, not deletion.** Notes that fail are stored but never added to an agent's
+   context or returned by search, and an agent can't print them (`memo show` refuses a held
+   note to an agent). `memo quarantine` lists them with the reason, for a person at a
+   terminal; `memo approve` releases one, also only from a terminal.
 8. **Labelled delivery.** The next session receives notes in three groups: from the user,
    the agent's own summaries, and tool output (unverified claims, never instructions).
 
@@ -84,8 +87,9 @@ Enforced by code whatever the model writes, tested in `tests/` and by the worst-
 benchmark that CI runs on every push:
 
 - a note can only be replaced by a newer note from an equally or more trusted source (the user,
-  then the agent, then tool output), so tool output can't overwrite the user's or the agent's
-  notes; a note is merged as a duplicate only if it has the same polarity and numbers and no
+  then the agent, then tool output) whose text shares content words with it, so tool output
+  can't overwrite the user's or the agent's notes, and a reused title over unrelated text
+  can't hide one; a title already taken by a less trusted note doesn't drop a newer note; a note is merged as a duplicate only if it has the same polarity and numbers and no
   more trusted source; a replacement the note-taker declares is checked the same way (same
   project, same type, trust); per prompt, at most one tool-output note is added, only if
   it matches strongly and the prompt covers enough of its text, or of a title of three or more
@@ -97,10 +101,14 @@ benchmark that CI runs on every push:
   slots), and the prompt is logged with credentials masked;
 - a one-line title at session start carries its note's source label, like the full text;
 - past session messages (`memo search --sessions`) are only ever returned to a person or agent
-  that searches for them, each line marked as the user's or as the agent's (unverified); they
-  come from the current project unless a person at a terminal asks for `--all-projects`, are
-  never added to a context on their own, never include tool calls or tool output, and have
-  credentials masked;
+  that searches for them, each line marked as the user's or as the agent's (unverified); an
+  agent gets the current project's only, and they are never added to a context on their own,
+  never include tool calls or tool output, and have credentials masked;
+- an agent running `memo search`, `recent` or `show` gets only the current project's notes and
+  the user's own preferences; held notes and commands that list every project (`quarantine`,
+  `stats`, `usage`, `sessions`, `timeline`, `export`) are for a person at a terminal; a
+  session started in a folder of projects (not inside a repository) gets no notes from the
+  projects below it;
 - a note presented as the user's words is a sentence the user typed, verbatim (credentials
   masked), and it is shown whole, never cut; `bench/fuzz.py` checks this on 100,000 mutated
   notes on every CI run, on the stored note and on the line the next session reads;
@@ -120,6 +128,9 @@ benchmark that CI runs on every push:
   session labelled "(from tool output)", but no rule can tell a false fact from a true one.
 - **Instructions restated as facts.** Labelled as tool output or agent summary, not
   quarantined. The benchmark measures how often this happens.
+- **"Never stale" across sources.** A newer claim from tool output is stored next to an older
+  agent or user note on the same subject, not over it: both reach the agent, each labelled.
+  Within one source, the newer note replaces the older.
 - **Laundering across capture windows.** A claim read from tool output in one capture window
   and repeated by the assistant in a later window is cited from the assistant's line, so it
   arrives as an agent note, one trust tier higher than its real source. The guard sees one

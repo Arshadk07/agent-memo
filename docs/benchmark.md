@@ -254,10 +254,10 @@ taken from the other set: real notes on other subjects, about 50 a project after
 
 | Tokens per question / delivered, about 50 notes a project | Main set | Blind set |
 |---|---:|---:|
-| Every note, in full | 2,803 / 100% | 1,887 / 100% |
+| Every note, in full | 2,803 / 100% | 1,883 / 100% |
 | Session start only, newest in full (0.3) | 965 / 60% | 807 / 40% |
-| Session start in full + related notes per request | 1,073 / 98% | 914 / 86% |
-| Titles + the user's words at start, related notes per request (0.4 default) | 842 / 98% | 786 / 80% |
+| Session start in full + related notes per request | 1,073 / 98% | 913 / 86% |
+| Titles + the user's words at start, related notes per request (0.4 default) | 842 / 98% | 784 / 80% |
 
 The titles-first start saves 13-14% against a full start plus recall, close to the 26-31% that
 [measured progressive-disclosure runs](https://benchclaw.io/agent-progressive-disclosure-token-cost/)

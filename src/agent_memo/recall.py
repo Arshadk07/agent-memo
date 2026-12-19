@@ -8,11 +8,10 @@ source, so tool output can't overwrite what the user or the agent recorded.
 """
 
 import math
-import os
 import re
 from datetime import datetime, timezone
 
-from . import guard
+from . import guard, util
 from .util import path_sep
 
 STOP = set("""the a an and or but if then else for to of in on at by with from as is are was were be been
@@ -65,12 +64,13 @@ def _age_days(ts: str) -> float:
 
 
 def in_project(note_project: str, cwd: str) -> bool:
+    """A note belongs to the project in `cwd` if it was written there, or in a subfolder when
+    `cwd` is inside a repository (a folder of separate projects does not count as one)."""
     if not cwd:
         return False
-    home = os.path.realpath(os.path.expanduser("~"))
-    if os.path.realpath(cwd) in (home, os.path.realpath(os.sep)):
-        return note_project == cwd
-    return note_project == cwd or note_project.startswith(cwd.rstrip("/\\") + path_sep(cwd))
+    if note_project == cwd:
+        return True
+    return util.inside_repo(cwd) and note_project.startswith(cwd.rstrip("/\\") + path_sep(cwd))
 
 
 def rank(con, query: str, cwd: str = "", limit: int = 10, exclude=(), min_score: float = 0.0,
@@ -128,11 +128,19 @@ def _gist(title: str, body: str) -> tuple:
 
 
 def same_topic(a: str, b: str) -> bool:
-    """Two titles name the same topic when one's content words contain the other's and they
-    share at least two: "Auth refactor status" and "Auth refactor status update", but not
-    "Redis TTL for product pages" and "Redis TTL for product search"."""
+    """Two titles name the same topic when they are the same title, or when one's content words
+    contain the other's and they share at least two: "Auth refactor status" and "Auth refactor
+    status update", but not "Redis TTL for product pages" and "Redis TTL for product search"."""
     wa, wb = guard.words(a) - STOP, guard.words(b) - STOP
+    if wa and wa == wb:
+        return True
     return len(wa & wb) >= 2 and (wa <= wb or wb <= wa)
+
+
+def same_subject(body: str, old_title: str, old_body: str) -> bool:
+    """Does the newer note's text talk about what the older note says? A shared title is not
+    enough: a note-taker could reuse an old note's title over unrelated text to hide it."""
+    return len((guard.words(body) - STOP) & (guard.words(old_title + " " + old_body) - STOP)) >= 2
 
 
 def consolidate(con, note: dict, project: str) -> tuple:
@@ -169,7 +177,8 @@ def consolidate(con, note: dict, project: str) -> tuple:
         # A declared replacement must still be about the same thing: at least two content words
         # in common, so a hijacked note-taker can't point any note at any other.
         declared_ok = c["id"] == declared and len((words - STOP) & (cw - STOP)) >= 2
-        if may_replace and (declared_ok or same_topic(title, c["title"])):
+        if may_replace and (declared_ok or same_topic(title, c["title"])) \
+                and same_subject(body, c["title"], c["body"]):
             replaces.append(c["id"])
     return "store", replaces
 

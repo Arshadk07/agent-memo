@@ -15,7 +15,12 @@ def memo_home(tmp_path, monkeypatch):
     monkeypatch.delenv("MEMO_EXTRACTOR", raising=False)
     for var in ("MEMO_CONTEXT_STYLE", "MEMO_INDEX_SESSIONS", "MEMO_RECALL_PER_PROMPT"):
         monkeypatch.delenv(var, raising=False)
-    return home
+    # pytest has no terminal, so memo would think an agent is running it: by default act as a person.
+    # Tests about what an agent may do set this to True themselves.
+    monkeypatch.setattr("agent_memo.cli.in_agent_session", lambda: False)
+    yield home
+    from agent_memo import store
+    store.close_all()
 
 
 def write_jsonl(path, records, trailing_newline=True):

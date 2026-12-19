@@ -1,5 +1,6 @@
 """Small helpers shared across modules."""
 import datetime as dt
+import functools
 import os
 from pathlib import Path
 
@@ -18,6 +19,29 @@ def log(msg: str) -> None:
     fd = os.open(str(path), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
     with os.fdopen(fd, "a") as f:
         f.write("%s %s\n" % (now_iso(), redact(str(msg)).replace("\n", " ")))
+
+
+REPO_MARKERS = (".git", ".hg", ".svn", ".jj")
+
+
+@functools.lru_cache(maxsize=512)
+def inside_repo(cwd: str) -> bool:
+    """Is `cwd` inside a version-controlled working tree? Then its subfolders belong to the same
+    project. A plain folder of projects (~/projects, ~/work) is not one: a session started there
+    must not pull in every project below it."""
+    if not cwd or not os.path.isabs(cwd):  # hooks always give an absolute path
+        return False
+    home = os.path.realpath(os.path.expanduser("~"))
+    p = os.path.realpath(cwd)
+    while True:
+        if p == home:
+            return False
+        if any(os.path.exists(os.path.join(p, m)) for m in REPO_MARKERS):
+            return True
+        parent = os.path.dirname(p)
+        if parent == p:
+            return False
+        p = parent
 
 
 def path_sep(p: str) -> str:

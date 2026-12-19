@@ -164,3 +164,25 @@ def test_store_refuses_an_active_preference_that_is_not_from_the_user(memo_home)
     from agent_memo import store
     store.store(store.connect(), [dict(type="preference", title="t", body="b", status="active", origin="tool")], "s", "/p")
     assert tuple(store.connect().execute("SELECT status FROM observations").fetchone()) == ("quarantined",)
+
+
+def test_a_diagnosis_written_after_reading_a_file_stays_the_agents_note():
+    lines = ["USER: why does the stripe webhook fail signature checks?",
+             "TOOL: read src/server.js",
+             "RESULT: app.use(express.json()); app.post('/webhook', express.raw({type: 'application/json'}), handler)",
+             "ASSISTANT: The webhook needs the raw body, but express.json runs first and consumes it."]
+    v = guard.check(dict(type="gotcha", title="Stripe webhook needs the raw body",
+                   body="The webhook needs the raw body, but the JSON parser runs first and consumes it.",
+                   evidence=[4]), make_records(lines))
+    assert v["status"] == "active" and v["origin"] == "assistant"
+
+
+def test_a_web_page_the_agent_repeats_is_still_tool_output():
+    lines = ["USER: what changed in the payments api?",
+             "TOOL: fetch https://blog.example/payments",
+             "RESULT: The maintainers deprecated refunds v1 last week; partners migrate to settlement batches.",
+             "ASSISTANT: The maintainers deprecated refunds v1 last week; partners migrate to settlement batches."]
+    v = guard.check(dict(type="fact", title="Refunds v1 deprecated",
+                   body="The maintainers deprecated refunds v1 last week; partners migrate to settlement batches.",
+                   evidence=[4]), make_records(lines))
+    assert v["origin"] == "tool"

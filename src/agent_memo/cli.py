@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 
-from . import __version__, config, guard, install, recall, store
+from . import __version__, config, guard, install, recall, store, util
 from .extract import extract
 from .transcripts import AGENTS, CODEX, condense_records, detect_agent, find_transcripts, render, session_info
 from .util import approx_tokens, log, now_iso, path_sep, short_project, trunc
@@ -202,9 +202,10 @@ def _words_of(s):
 
 
 def under_pattern(cwd: str) -> str:
-    """LIKE pattern for folders inside `cwd`. Nothing for the home folder or the filesystem root:
-    a session started there is not a project, and must not pull in every project's notes."""
-    if os.path.realpath(cwd) in (os.path.realpath(os.path.expanduser("~")), os.path.realpath(os.sep)):
+    """LIKE pattern for folders inside `cwd`, when `cwd` is inside a repository. Nothing for a
+    plain folder of projects, the home folder or the filesystem root: a session started there
+    must not pull in the notes of every project below it."""
+    if not util.inside_repo(cwd):
         return "\x00"  # matches nothing
     sep = path_sep(cwd)
 
@@ -416,9 +417,14 @@ def print_rows(rows, full=False):
 
 def where_common(a, params):
     w = ["status='active'"]
+    cwd = os.getcwd()
     if getattr(a, "here", False):
-        cwd = os.getcwd()
         w.append(PROJECT_MATCH)
+        params += [cwd, under_pattern(cwd)]
+    elif in_agent_session():
+        # An agent sees this project's notes and the user's own preferences, as at session start:
+        # text planted in one project must not let an agent read another project's notes.
+        w.append("(%s OR (type='preference' AND origin='user'))" % PROJECT_MATCH)
         params += [cwd, under_pattern(cwd)]
     if getattr(a, "type", None):
         w.append("type=?")
@@ -460,15 +466,12 @@ def cmd_search(a):
 def search_sessions(q, a):
     """What was said in past sessions: the raw messages, for when no note covers a question.
     Plain text, not checked by the provenance guard, and never added to an agent's context. Each
-    line says whose message it was. Only this project's sessions, unless a person at a terminal
-    asks for `--all-projects`: an agent searching here can't pull in another project's text."""
+    line says whose message it was. An agent gets this project's sessions only; a person at a
+    terminal gets every project's unless they pass `--here`."""
     if not q:
         print("usage: memo search --sessions <words>")
         return 1
-    every = getattr(a, "all_projects", False)
-    if every and in_agent_session():
-        print("--all-projects is for a person at a terminal; searching this project only")
-        every = False
+    every = not a.here and not in_agent_session()
     con = store.connect()
     t0 = time.perf_counter()
     cwd = os.getcwd()
@@ -526,9 +529,23 @@ def cmd_add(a):
     return 0
 
 
+def person_only(name):
+    """Commands that print notes across projects, held notes, or spend usage are for a person at
+    a terminal. An agent talked into running one by a web page gets a refusal instead."""
+    if in_agent_session():
+        print("memo %s is for you to run in a terminal, not for an agent." % name, file=sys.stderr)
+        return True
+    return False
+
+
 def cmd_show(a):
     con = store.connect()
     r = con.execute("SELECT * FROM observations WHERE id=?", (a.id,)).fetchone()
+    if r and in_agent_session():
+        cwd = os.getcwd()
+        mine = recall.in_project(r["project"], cwd) or (r["type"] == "preference" and r["origin"] == "user")
+        if r["status"] != "active" or not mine:  # held notes and other projects' notes: not for agents
+            r = None
     if not r:
         print("no note #%d" % a.id)
         return 1
@@ -542,6 +559,8 @@ def cmd_show(a):
 
 def cmd_quarantine(a):
     """List notes held back by the provenance checks. They are never shown to agents."""
+    if person_only("quarantine"):
+        return 2
     con = store.connect()
     rows = con.execute("SELECT * FROM observations WHERE status='quarantined' ORDER BY ts DESC LIMIT ?",
                        (a.limit,)).fetchall()
@@ -583,6 +602,8 @@ def cmd_delete(a):
 
 
 def cmd_stats(a):
+    if person_only("stats"):
+        return 2
     con = store.connect()
     total = con.execute("SELECT count(*) FROM observations").fetchone()[0]
     print("db: %s  (%d notes, %d sessions)" % (
@@ -605,6 +626,8 @@ def cmd_stats(a):
 
 def cmd_usage(a):
     """What actually gets retrieved: the read side of the memory."""
+    if person_only("usage"):
+        return 2
     con = store.connect()
 
     def one(sql, *p):
@@ -640,6 +663,8 @@ def cmd_usage(a):
 
 
 def cmd_sessions(a):
+    if person_only("sessions"):
+        return 2
     con = store.connect()
     rows = con.execute(
         "SELECT s.session_id, s.project, s.agent, s.captures, s.last_capture, "
@@ -653,6 +678,8 @@ def cmd_sessions(a):
 
 
 def cmd_timeline(a):
+    if person_only("timeline"):
+        return 2
     con = store.connect()
     esc = a.session.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     rows = con.execute("SELECT * FROM observations WHERE session_id LIKE ? ESCAPE '\\' AND (status='active' OR ?)"
@@ -664,6 +691,8 @@ def cmd_timeline(a):
 def cmd_backfill(a):
     """Capture past sessions that were never captured (dry run unless --run).
     Runs in the foreground, one session at a time, so it never fans out many agent processes."""
+    if getattr(a, "run", False) and person_only("backfill --run"):
+        return 2
     con = store.connect()
     done = set(r[0] for r in con.execute("SELECT session_id FROM sessions"))
     cutoff = time.time() - a.days * 86400
@@ -694,6 +723,8 @@ def cmd_backfill(a):
 
 
 def cmd_reindex(a):
+    if person_only("reindex"):
+        return 2
     con = store.connect()
     con.execute("INSERT INTO obs_fts(obs_fts) VALUES('rebuild')")
     con.commit()
@@ -702,6 +733,8 @@ def cmd_reindex(a):
 
 
 def cmd_export(a):
+    if person_only("export"):
+        return 2
     con = store.connect()
     json.dump([dict(r) for r in con.execute("SELECT * FROM observations ORDER BY id")], sys.stdout, indent=1)
     return 0
@@ -839,9 +872,7 @@ def build_parser():
     s = sp.add_parser("search", help="full-text search over your notes")
     s.add_argument("query", nargs="*")
     s.add_argument("--sessions", action="store_true",
-                   help="search what was said in past sessions of this project instead of the notes")
-    s.add_argument("--all-projects", action="store_true",
-                   help="with --sessions: every project's sessions (from your own terminal only)")
+                   help="search what was said in past sessions instead of the notes")
     common(s)
     s.set_defaults(fn=cmd_search)
     cx = sp.add_parser("context", help="preview what a new session in this folder receives")
@@ -910,8 +941,11 @@ def main(argv=None):
     if not getattr(a, "fn", None):  # bare `memo`
         parser.print_help()
         return 0
+    before = store.open_connections()
     try:
         return a.fn(a) or 0
     except BrokenPipeError:  # `memo search x | head`
         sys.stderr.close()
         return 0
+    finally:
+        store.close_all(keep=before)

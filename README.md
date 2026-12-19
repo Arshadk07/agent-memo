@@ -30,12 +30,14 @@ it cites, and tells the next session exactly where each note came from: **what y
   title ("deploys moved from Fly.io to ECS": the note-taker sees the saved titles and says
   which one it updates). A note seen again is merged only if it says the same thing: same
   polarity, same numbers. **0% outdated notes** returned on both question sets, against 14-33%
-  for plain keyword search. Only an equally or more trusted source can replace a note, so a
-  claim from a web page can't overwrite or hide what you said.
+  for plain keyword search. A replacement must talk about what the old note says and come from
+  a source trusted as much (yours, then the agent's, then tool output), so a claim from a web
+  page can't overwrite or hide what you said; a newer claim from tool output is kept next to
+  an older agent note, not over it.
 - **Light on tokens.** A session starts with your own rules and the latest progress in full,
   and every other note as a one-line title; the full text of the notes related to each request
-  is added to that request. At about 50 notes a project that is 786-842 tokens per question
-  against 1,887-2,803 for loading every note, and both budgets are capped
+  is added to that request. At about 50 notes a project that is 784-842 tokens per question
+  against 1,883-2,803 for loading every note, and both budgets are capped
   (`MEMO_CONTEXT_TOKENS`, `MEMO_PROMPT_TOKENS`). `memo usage` shows what memory actually cost.
 - **Recall on every request.** Ask "why does the Stripe webhook keep failing?" and the
   gotcha a session found last month is added to that turn, ranked by how well it matches,
@@ -63,8 +65,8 @@ it cites, and tells the next session exactly where each note came from: **what y
   carries one in pieces, or padded with filler characters, is held.
 - **Safe to install and remove.** Setup backs up your config, validates it, only touches
   its own entries, and `--remove` restores it.
-- **Engineered like infrastructure.** 214 tests on Python 3.10 to 3.14, Linux and macOS;
-  type-checked; coverage-gated (97% on the guard); pinned actions; secret scanning; PyPI
+- **Engineered like infrastructure.** 221 tests on Python 3.10 to 3.14, Linux and macOS;
+  type-checked; coverage-gated (95% on the guard); pinned actions; secret scanning; PyPI
   releases from trusted publishing with signed attestations.
 
 ## Quick start
@@ -164,9 +166,9 @@ reached the agent, not just its title (`python bench/token_eval.py --pad 50`, in
 
 | Memory tokens per question / answer delivered | Main set | Blind set |
 |---|---:|---:|
-| Load every note | 2,803 / 100% | 1,887 / 100% |
+| Load every note | 2,803 / 100% | 1,883 / 100% |
 | Session start only, newest notes in full (0.3) | 965 / 60% | 807 / 40% |
-| **Titles + your words at start, related notes per request (0.4)** | **842 / 98%** | **786 / 80%** |
+| **Titles + your words at start, related notes per request (0.4)** | **842 / 98%** | **784 / 80%** |
 
 So against loading everything (a growing memory file), 58-70% fewer tokens; against 0.3, about
 the same tokens with the answer delivered twice as often. Tokens are estimated at four

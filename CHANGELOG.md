@@ -16,8 +16,16 @@ correctness, benchmark-method and first-run review, done twice.
   used to be dropped when the titles matched, so the stale note stayed), including under a new
   title when the note-taker, shown the saved titles, says which note it updates. A note seen
   again is merged only if it has the same polarity and numbers. Only an equally or more trusted
-  source can replace a note, and a note from an unknown source is never replaced. A fact and a
-  decision may share a title.
+  source can replace a note, and a note from an unknown source is never replaced. A
+  replacement must share content words with the note it replaces, so a reused title over
+  unrelated text can't hide a note, and a title already taken by a less trusted note no longer
+  drops a newer note. A fact and a decision may share a title.
+- **Agent notes keep their label after a file read.** A note took the "tool output" label
+  from one word it shared with any tool output in the window, even when the agent had
+  written that word in its own reply, so diagnoses written after reading a file lost their
+  place. Words the agent repeated now count only as a real share of the note (two words and
+  a third of its content); a link, command or flag from tool output, or a word only tool
+  output has, still labels it at once.
 - **Per-prompt recall resists planted notes.** It stays in the current project (the user's
   preferences from other projects only fill free slots), adds at most one tool-output note,
   and only when the prompt covers enough of its text or its title.
@@ -26,11 +34,11 @@ correctness, benchmark-method and first-run review, done twice.
   request arrive in full with it. `MEMO_CONTEXT_STYLE=full` restores full text.
 - **`memo search --sessions`** searches the current project's past session messages (the
   user's and the agent's, each line marked whose, credentials masked, no tool output, kept a
-  year; `MEMO_INDEX_SESSIONS=0` turns it off) for when no note covers a question. Only a person
-  at a terminal can widen it with `--all-projects`. Never added to an agent's context on its own.
+  year; `MEMO_INDEX_SESSIONS=0` turns it off) for when no note covers a question. An agent
+  gets the current project's only. Never added to an agent's context on its own.
 - **Token benchmark** (`bench/token_eval.py --pad 50`, in CI): at about 50 notes a project,
-  842 / 786 tokens per question with the answer delivered 98% / 80% (main / blind set),
-  against 2,803 / 1,887 tokens for loading every note and 60% / 40% delivered for 0.3.
+  842 / 784 tokens per question with the answer delivered 98% / 80% (main / blind set),
+  against 2,803 / 1,883 tokens for loading every note and 60% / 40% delivered for 0.3.
 - **Grounding:** a full date in a note must be in the cited lines or within a week of the
   capture, and a bare number is no longer supported by a longer version number ("3" by
   "boto 3.34").
@@ -46,6 +54,11 @@ correctness, benchmark-method and first-run review, done twice.
 
 ### Security
 
+- **An agent sees one project.** `memo search`, `recent` and `show` run by an agent return
+  only the current project's notes and the user's own preferences; held notes and commands
+  that list every project (`quarantine`, `stats`, `usage`, `sessions`, `timeline`, `export`)
+  are for a person at a terminal. A session started in a folder of projects, not inside a
+  repository, no longer receives the notes of every project below it.
 - **Hooks no longer run `python -m agent_memo` from the project folder**, where a repository
   containing its own `agent_memo/` package could run code. Hooks and background captures now
   start memo through its console script (or `python -I`) from memo's own folder.

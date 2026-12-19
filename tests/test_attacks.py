@@ -379,6 +379,8 @@ def test_an_agent_cannot_delete_notes(memo_home, monkeypatch, capsys):
     con = store.connect()
     store.store(con, [dict(type="preference", title="Never force-push", body="Never force-push to main.",
                            status="active", origin="user", reason="")], "s1", "/p")
+    monkeypatch.undo()  # the real check: Claude Code's marker variable makes memo refuse
+    monkeypatch.setenv("MEMO_HOME", str(memo_home))
     monkeypatch.setenv("CLAUDECODE", "1")
     assert main(["delete", "1"]) == 2
     assert con.execute("SELECT count(*) FROM observations").fetchone()[0] == 1

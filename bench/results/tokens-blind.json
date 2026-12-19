@@ -1,9 +1,9 @@
 {
  "summary": {
   "every note": {
-   "tokens": 1887.12,
+   "tokens": 1883.12,
    "delivered": 1.0,
-   "per_answer": 1887.12
+   "per_answer": 1883.12
   },
   "start, full": {
    "tokens": 807.0,
@@ -26,61 +26,61 @@
    {
     "question": "why does GPS tracking die after a few minutes when the phone is locked?",
     "gold": "t2",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
     "question": "where do we keep the downloaded map tiles so the watch can see them?",
     "gold": "t1",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
     "question": "are we still running core data side by side with swiftdata?",
     "gold": "t6",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
     "question": "should I bump the build number before pushing to testflight?",
     "gold": "t4",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
     "question": "total climb on finished hikes looks doubled, what caused that?",
     "gold": "t7",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
     "question": "what are we using to capture app crashes, and why not the Google one?",
     "gold": "t8",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
     "question": "how does the app decide between km and miles?",
     "gold": "t10",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
     "question": "I built the project but the companion app never shows up on my Apple Watch",
     "gold": "t11",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
     "question": "what's blocking the lock screen thing for an ongoing hike?",
     "gold": "t9",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
     "question": "can I do the new settings page with a UIViewController?",
     "gold": "t3",
-    "tokens": 1935,
+    "tokens": 1915,
     "delivered": true
    },
    {
