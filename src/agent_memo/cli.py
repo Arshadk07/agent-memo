@@ -126,9 +126,11 @@ def cmd_capture(a):
 
 def existing_titles(con, cwd, limit=40):
     """The project's current notes, newest first, for the note-taker to say what a new note
-    replaces. Titles only: they were checked when stored, and the transcript stays the evidence."""
-    rows = con.execute("SELECT id, type, title FROM observations WHERE status='active' AND " + PROJECT_MATCH +
-                       " ORDER BY ts DESC LIMIT ?", (cwd, under_pattern(cwd), limit)).fetchall()
+    replaces. Titles only, and none from tool output: the note-taker sees text only the user or
+    the agent wrote, and the transcript stays the evidence."""
+    rows = con.execute("SELECT id, type, title FROM observations WHERE status='active' AND origin IN"
+                       " ('user','assistant','agent') AND " + PROJECT_MATCH + " ORDER BY ts DESC LIMIT ?",
+                       (cwd, under_pattern(cwd), limit)).fetchall()
     return "\n".join("#%d [%s] %s" % (r["id"], r["type"], trunc(r["title"], 100)) for r in rows)
 
 

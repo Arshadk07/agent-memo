@@ -107,7 +107,37 @@ def connect() -> sqlite3.Connection:
             except sqlite3.OperationalError as e:  # two hooks upgrading at once: the other one won
                 if "duplicate column" not in str(e):
                     raise
+    if con.execute("PRAGMA user_version").fetchone()[0] < 1:
+        rekey(con)
     return con
+
+
+def rekey(con) -> None:
+    """0.4 keys notes by project, type and title (0.3 used project and title), so a note can't
+    slip past an older one of the same type and title. Inactive notes never hold a key."""
+    try:
+        con.execute("BEGIN IMMEDIATE")
+        if con.execute("PRAGMA user_version").fetchone()[0] >= 1:  # another hook just did it
+            con.execute("ROLLBACK")
+            return
+        # A database from before the search index existed has rows the index never saw; rebuild it
+        # first, or the update triggers would delete entries that aren't there.
+        con.execute("INSERT INTO obs_fts(obs_fts) VALUES('rebuild')")
+        rows = con.execute("SELECT id, project, type, title, status FROM observations ORDER BY id").fetchall()
+        con.execute("UPDATE observations SET hash = 'rekey:' || id")
+        seen = set()
+        for r in rows:
+            h = obs_hash(r["project"], r["title"], r["type"])
+            if r["status"] == "active" and h not in seen:
+                seen.add(h)
+                con.execute("UPDATE observations SET hash=? WHERE id=?", (h, r["id"]))
+            else:
+                con.execute("UPDATE observations SET hash=? WHERE id=?", (h + ":" + str(r["id"]), r["id"]))
+        con.execute("PRAGMA user_version = 1")
+        con.execute("COMMIT")
+    except sqlite3.OperationalError:
+        if con.in_transaction:
+            con.execute("ROLLBACK")
 
 
 clean, clean_tags = guard.sanitize, guard.clean_tags  # the benchmark swaps these out for its baselines

@@ -153,7 +153,10 @@ def consolidate(con, note: dict, project: str) -> tuple:
                 replaces.append(c["id"])  # the user confirming what tool output claimed
                 continue
             return "skip", c["id"]
-        if may_replace and (c["id"] == declared or same_topic(title, c["title"])):
+        # A declared replacement must still be about the same thing: at least two content words
+        # in common, so a hijacked note-taker can't point any note at any other.
+        declared_ok = c["id"] == declared and len((words - STOP) & (cw - STOP)) >= 2
+        if may_replace and (declared_ok or same_topic(title, c["title"])):
             replaces.append(c["id"])
     return "store", replaces
 
