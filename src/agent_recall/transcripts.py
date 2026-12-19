@@ -1,0 +1,247 @@
+"""Read agent session transcripts incrementally and condense them for extraction.
+
+Both supported agents write one JSON object per line, but with different shapes:
+
+- Claude Code: `{"type": "user"|"assistant", "message": {"content": ...}}`
+  with `text`, `tool_use` and `tool_result` content blocks.
+- Codex: rollout files with `{"type": "response_item", "payload": {...}}` where the
+  payload is a `message` (`input_text` / `output_text` blocks), a `function_call` /
+  `custom_tool_call`, or the matching `*_output`.
+
+Capture is incremental: we remember a byte offset per session and only read the
+complete lines written since the last capture.
+"""
+import json
+import os
+from pathlib import Path
+
+from .config import CONFIG
+from .util import trunc
+
+CLAUDE = "claude"
+CODEX = "codex"
+AGENTS = (CLAUDE, CODEX)
+
+# Harness-injected user turns that carry no information about the work itself.
+CLAUDE_NOISE = ("<local-command", "<command-name>", "<command-message>", "<local-command-stdout>")
+CODEX_NOISE = ("<environment_context>", "<user_instructions>", "<permissions", "<turn_aborted>",
+               "<user_action", "# AGENTS.md", "<app-context", "<skill")
+INPUT_KEYS = ("command", "cmd", "description", "file_path", "pattern", "query", "prompt", "url",
+              "skill", "path")
+TEXT_BLOCKS = ("text", "input_text", "output_text")
+
+
+def detect_agent(path) -> str:
+    """Guess which agent wrote a transcript from its location, then its first records."""
+    p = str(path)
+    if "/.codex/" in p or os.path.basename(p).startswith("rollout-"):
+        return CODEX
+    try:
+        with open(p, "rb") as f:
+            for i, raw in enumerate(f):
+                if i > 20:
+                    break
+                try:
+                    d = json.loads(raw)
+                except ValueError:
+                    continue
+                if d.get("type") in ("session_meta", "response_item", "turn_context", "event_msg"):
+                    return CODEX
+                if d.get("type") in ("user", "assistant") or "sessionId" in d:
+                    return CLAUDE
+    except OSError:
+        pass
+    return CLAUDE
+
+
+def flatten_content(c) -> str:
+    if isinstance(c, str):
+        return c
+    if isinstance(c, list):
+        parts = []
+        for b in c:
+            if isinstance(b, dict) and b.get("type") in TEXT_BLOCKS:
+                parts.append(b.get("text", ""))
+            elif isinstance(b, str):
+                parts.append(b)
+        return "\n".join(parts)
+    return ""
+
+
+def summarize_tool_input(inp) -> str:
+    """Keep the identifying arguments of a tool call (command, path, query...), drop the rest."""
+    if not isinstance(inp, dict):
+        return trunc(str(inp).replace("\n", " "), CONFIG["tool_cap"])
+    bits = ["%s=%s" % (k, trunc(str(inp[k]).replace("\n", " "), 120)) for k in INPUT_KEYS if inp.get(k)]
+    if not bits:
+        bits.append(trunc(json.dumps(inp)[:300], 160))
+    return trunc(" ".join(bits), CONFIG["tool_cap"])
+
+
+# ------------------------------------------------------------------ per-record readers
+# Each reader returns (lines, n_messages) for one parsed JSONL record.
+
+def claude_record(d):
+    t = d.get("type")
+    if t not in ("user", "assistant") or d.get("isSidechain"):
+        return [], 0
+    content = (d.get("message") or {}).get("content")
+    out, n = [], 0
+    if t == "user":
+        if isinstance(content, str):
+            if not content.lstrip().startswith(CLAUDE_NOISE):
+                out.append("USER: " + trunc(content, CONFIG["msg_cap"]))
+                n += 1
+            return out, n
+        for b in content if isinstance(content, list) else []:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "text":
+                txt = b.get("text", "")
+                if not txt.lstrip().startswith(CLAUDE_NOISE):
+                    out.append("USER: " + trunc(txt, CONFIG["msg_cap"]))
+                    n += 1
+            elif b.get("type") == "tool_result":
+                tag = "RESULT(error)" if b.get("is_error") else "RESULT"
+                text = flatten_content(b.get("content")).replace("\n", " ")
+                out.append("%s: %s" % (tag, trunc(text, CONFIG["tool_cap"])))
+        return out, n
+    for b in content if isinstance(content, list) else []:
+        if not isinstance(b, dict):
+            continue
+        if b.get("type") == "text":
+            out.append("ASSISTANT: " + trunc(b.get("text", ""), CONFIG["msg_cap"]))
+            n += 1
+        elif b.get("type") == "tool_use":
+            out.append("TOOL %s: %s" % (b.get("name"), summarize_tool_input(b.get("input"))))
+    return out, n
+
+
+def codex_record(d):
+    if d.get("type") != "response_item":
+        return [], 0
+    p = d.get("payload") or {}
+    kind = p.get("type")
+    if kind == "message":
+        role = p.get("role")
+        if role not in ("user", "assistant"):  # skip developer/system instructions
+            return [], 0
+        out, n = [], 0
+        for b in p.get("content") or []:
+            if not isinstance(b, dict) or b.get("type") not in TEXT_BLOCKS:
+                continue
+            txt = b.get("text", "")
+            if not txt.strip() or (role == "user" and txt.lstrip().startswith(CODEX_NOISE)):
+                continue
+            out.append(("USER: " if role == "user" else "ASSISTANT: ") + trunc(txt, CONFIG["msg_cap"]))
+            n += 1
+        return out, n
+    if kind == "function_call":
+        args = p.get("arguments")
+        try:
+            args = json.loads(args)
+        except (TypeError, ValueError):
+            pass
+        return ["TOOL %s: %s" % (p.get("name"), summarize_tool_input(args))], 0
+    if kind == "custom_tool_call":
+        return ["TOOL %s: %s" % (p.get("name"), summarize_tool_input(p.get("input", "")))], 0
+    if kind in ("function_call_output", "custom_tool_call_output"):
+        text = flatten_content(p.get("output")).replace("\n", " ")
+        return ["RESULT: " + trunc(text, CONFIG["tool_cap"])], 0
+    return [], 0  # reasoning (encrypted), token counts, etc.
+
+
+READERS = {CLAUDE: claude_record, CODEX: codex_record}
+
+
+# -------------------------------------------------------------------------- condense
+
+def read_new_lines(path, offset):
+    """Return (raw complete lines after `offset`, new_offset). A partial last line is left for later."""
+    size = os.path.getsize(path)
+    if size - offset > CONFIG["max_read_bytes"]:  # huge backlog: keep only the tail
+        offset = size - CONFIG["max_read_bytes"]
+    with open(path, "rb") as f:
+        mid_line = False
+        if offset:
+            # A saved offset sits right after a newline. Only a jump to the tail can land
+            # mid-line, and only then should the partial first line be skipped.
+            f.seek(offset - 1)
+            mid_line = f.read(1) != b"\n"
+        f.seek(offset)
+        data = f.read()
+    if mid_line:
+        nl = data.find(b"\n")
+        if nl < 0:
+            return [], offset
+        data = data[nl + 1:]
+        offset += nl + 1
+    end = data.rfind(b"\n")
+    if end < 0:
+        return [], offset
+    return data[:end].split(b"\n"), offset + end + 1
+
+
+def condense(path, offset, agent=None):
+    """Return (text, new_offset, n_messages) for the part of the transcript after `offset`."""
+    agent = agent or detect_agent(path)
+    reader = READERS[agent]
+    raw_lines, new_offset = read_new_lines(path, offset)
+    out, n = [], 0
+    first_ts = last_ts = None
+    for raw in raw_lines:
+        if not raw.strip():
+            continue
+        try:
+            d = json.loads(raw)
+        except ValueError:
+            continue
+        lines, k = reader(d)
+        if not lines:
+            continue
+        ts = d.get("timestamp")
+        if ts:
+            first_ts = first_ts or ts
+            last_ts = ts
+        out.extend(lines)
+        n += k
+    if not out:
+        return "", new_offset, 0
+    text = "\n".join(out)
+    cap = CONFIG["max_chars"]
+    if len(text) > cap:
+        head = cap // 4
+        text = text[:head] + "\n...[middle of session omitted]...\n" + text[-(cap - head):]
+    return "Session window: %s -> %s\n\n%s" % (first_ts or "?", last_ts or "?", text), new_offset, n
+
+
+# --------------------------------------------------------------------------- discovery
+
+def session_info(path, agent=None):
+    """Return (session_id, cwd) read from the start of a transcript."""
+    agent = agent or detect_agent(path)
+    sid, cwd = Path(path).stem, None
+    with open(path, "rb") as f:
+        for i, raw in enumerate(f):
+            if i > 80:
+                break
+            try:
+                d = json.loads(raw)
+            except ValueError:
+                continue
+            if agent == CODEX:
+                if d.get("type") == "session_meta":
+                    p = d.get("payload") or {}
+                    return p.get("id") or p.get("session_id") or sid, p.get("cwd") or str(Path.home())
+            elif d.get("cwd"):
+                return d.get("sessionId") or sid, d["cwd"]
+    return sid, cwd or str(Path.home())
+
+
+def find_transcripts(codex_home, claude_projects):
+    """Yield (agent, path) for every transcript the supported agents have stored."""
+    for f in Path(claude_projects).glob("*/*.jsonl"):
+        yield CLAUDE, f
+    for root in ("sessions", "archived_sessions"):
+        for f in (Path(codex_home) / root).rglob("rollout-*.jsonl"):
+            yield CODEX, f
