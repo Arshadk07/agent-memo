@@ -1,4 +1,4 @@
-"""Regression tests for the 0.4 review findings. Each test is one attack or bug that was reproduced."""
+"""Attacks and bugs found in security and correctness reviews; each test reproduces one."""
 import json
 import os
 import subprocess

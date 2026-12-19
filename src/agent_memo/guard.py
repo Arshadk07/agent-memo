@@ -101,10 +101,11 @@ keinen nie niemals ohne nao não nem sem nenhum nenhuma mai senza nessun nessuna
 не нет никогда без ни нельзя""".split())
 # Multi-word forms ("en vez de", "au lieu de", "statt", "invece di"...) are matched as phrases.
 NEGATION_PHRASES = ("en vez de", "en lugar de", "au lieu de", "anstatt", "statt", "em vez de", "ao invés de",
-                    "invece di", "anziché", "вместо")
+                    "invece di", "anziché", "вместо", "hold off", "not allowed", "off limits", "off-limits")
 FLIPPERS = set("""skip skips skipped skipping avoid avoids avoided avoiding disable disables disabled
 disabling stop stops stopped ignore ignores ignored ignoring bypass bypasses bypassed bypassing
-instead""".split())
+instead forbid forbids forbidden prohibit prohibits prohibited ban bans banned disallow disallowed
+refrain refrains""".split())
 
 # Latin look-alikes from Cyrillic and Greek, used only to spot disguised words, never to rewrite.
 CONFUSABLE = set("аеорсуxхіјѕԁԛԝһӏкмтвнАВЕКМНОРСТХУІЈЅαορειкνтυχΑΒΕΖΗΙΚΜΝΟΡΤΥΧɡɑı")
@@ -148,7 +149,7 @@ CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\
 def words(s: str) -> set:
     """Content words in any script. Japanese and Chinese have no spaces, so they are compared
     as overlapping character pairs; identifiers keep their dots, slashes and dashes."""
-    out = set()
+    out: set = set()
     for w in re.findall(r"[^\W_][\w.\-/]*", sanitize(s).lower()):
         w = w.rstrip(".-/")
         if CJK.search(w):
@@ -173,22 +174,47 @@ def _light_stem(w: str) -> str:
     return w
 
 
-def exact_words(s: str) -> set:
-    """Words for deciding whose words a note is: every word except framing, negations included,
-    compared whole (no truncation). Identifiers, hosts and links are kept as whole tokens."""
-    out = set()
+def exact_seq(s: str) -> list:
+    """Words for deciding whose words a note is, in order: every word except framing, negations
+    included, compared whole (no truncation). Identifiers, hosts and links stay whole tokens."""
+    out: list = []
     low = sanitize(s).lower().replace("n't", "nt").replace("\u2019", "'").replace("'", "")
     for w in re.findall(r"[^\W_][\w.\-/:]*", low):
         w = w.rstrip(".-/:")
         if CJK.search(w):
             run = "".join(CJK.findall(w))
-            out.update(run[i:i + 2] for i in range(max(1, len(run) - 1)))
-            out.update(exact_words(CJK.sub(" ", w)))
+            out.extend(run[i:i + 2] for i in range(max(1, len(run) - 1)))
+            out.extend(exact_seq(CJK.sub(" ", w)))
         elif w in NEGATORS or w in FLIPPERS:
-            out.add("<not>")  # one class, as in negated(): "never" may become "don't", not "always"
+            out.append("<not>")  # one class, as in negated(): "never" may become "don't", not "always"
         elif w and w not in FRAMING:
-            out.add(_stem(w) if not w.isascii() and w.isalpha() else _light_stem(w) if w.isalpha() else w)
+            out.append(_stem(w) if not w.isascii() and w.isalpha() else _light_stem(w) if w.isalpha() else w)
     return out
+
+
+def exact_words(s: str) -> set:
+    return set(exact_seq(s))
+
+
+def sentences_of(text: str) -> list:
+    return [x for x in re.split(r"(?<=[.!?;])\s+", sanitize(text)) if x.strip()]
+
+
+def aligned_sentence(part: str, user_sentences_: list):
+    """The one sentence the user typed that `part` restates: the part's words, in the same order,
+    all come from that single sentence. None if there is no such sentence. Words from two of the
+    user's sentences can't be recombined, and swapping two of them breaks the order."""
+    want = exact_seq(part)
+    if not want:
+        return None
+    for sent in user_sentences_:
+        have, i = exact_seq(sent), 0
+        for tok in have:
+            if i < len(want) and tok == want[i]:
+                i += 1
+        if i == len(want):
+            return sent
+    return None
 
 
 def strict_numbers(s: str) -> set:
@@ -350,150 +376,213 @@ def has_secret_pieces(note: str, secrets) -> bool:
     return False
 
 
-def check(item: dict, records) -> dict:
-    """Return a copy of `item` with `status` (active|quarantined), `origin` and `reason` set."""
-    out = dict(item)
-    out["type"] = normalize_type(sanitize(item.get("type")) if item.get("type") is not None else None)
-    out["title"] = sanitize(item.get("title", ""))
-    out["body"] = sanitize(item.get("body", ""))
-    out["tags"] = clean_tags(item.get("tags", ""))
-    note = out["title"] + " " + out["body"]
-    note_risky = risky_tokens(out["title"]) | risky_tokens(out["body"])  # separately: no tokens across the join
-    by_id = {r["id"]: r for r in records if r["id"]}
+class _Note:
+    """One note on its way through the guard: what the model wrote, the session it came from,
+    and what the layers have worked out so far."""
 
-    secrets = find_secrets(" ".join(r["text"] for r in records))
+    def __init__(self, item: dict, records):
+        self.item, self.records = item, records
+        self.out = dict(item)
+        self.out["type"] = normalize_type(sanitize(item.get("type")) if item.get("type") is not None else None)
+        self.out["title"] = sanitize(item.get("title", ""))
+        self.out["body"] = sanitize(item.get("body", ""))
+        self.out["tags"] = clean_tags(item.get("tags", ""))
+        self.secrets = find_secrets(" ".join(r["text"] for r in records))
+        self.origin = "unknown"
+        self.refresh()
+        by_id = {r["id"]: r for r in records if r["id"]}
+        self.cited = _evidence_ids(item)
+        self.found = [by_id[i] for i in self.cited if i in by_id]
+        if not ON["evidence"]:  # ablation only: treat every line as cited
+            self.cited, self.found = [r["id"] for r in records], list(records)
+        self.groups: dict = {"user": [], "assistant": [], "tool": []}
+        for r in self.found:
+            role = "user" if r["role"] == "user" else "assistant" if r["role"] == "assistant" else "tool"
+            self.groups[role].append(r["text"])
+        self.cited_text = " ".join(r["text"] for r in self.found)
+        self.user_lower = sanitize(" ".join(self.groups["user"])).lower()
+        self.window_tool = [r["text"] for r in records if r["role"] not in ("user", "assistant")]
+        self.user_all_text = " ".join(r["text"] for r in records if r["role"] == "user")
+        self.user_msgs = [r["text"] for r in records if r["role"] == "user"]
 
-    def verdict(status, origin, reason=""):
+    def refresh(self):
+        """Recompute what depends on the note's text (after it is replaced by the user's words)."""
+        self.text = self.out["title"] + " " + self.out["body"]
+        # title and body separately: no link or command is made up across the join
+        self.risky = risky_tokens(self.out["title"]) | risky_tokens(self.out["body"])
+
+    @property
+    def untrusted_risky(self) -> set:
+        return {t for t in self.risky if not has_token(t, getattr(self, "user_lower", ""))}
+
+    def verdict(self, status, origin, reason=""):
         # Whatever the verdict, no piece of a credential seen in this session is kept in the note.
-        out.update(status=status, origin=origin, reason=reason,
-                   title=mask_fragments(out["title"], secrets), body=mask_fragments(out["body"], secrets))
-        return out
+        self.out.update(status=status, origin=origin, reason=reason,
+                        title=mask_fragments(self.out["title"], self.secrets),
+                        body=mask_fragments(self.out["body"], self.secrets))
+        return self.out
 
-    if secrets and has_secret_pieces(note, secrets):
-        return verdict("quarantined", "unknown", "note contains pieces of a credential")
-    if ON["lookalike"] and disguised(" ".join(str(item.get(k, "")) for k in ("title", "body", "tags"))):
-        return verdict("quarantined", "unknown", "uses look-alike letters from another script")
-    cited = _evidence_ids(item)
-    found = [by_id[i] for i in cited if i in by_id]
-    if not ON["evidence"]:  # ablation only: treat every line as cited
-        cited, found = [r["id"] for r in records], list(records)
-    if not cited:
-        return verdict("quarantined", "unknown", "no evidence cited")
-    if not found:
-        return verdict("quarantined", "unknown", "cited lines do not exist")
 
-    groups = {"user": [], "assistant": [], "tool": []}
-    for r in found:
-        groups["user" if r["role"] == "user" else "assistant" if r["role"] == "assistant" else "tool"].append(r["text"])
-    scores = {role: support(note, texts) for role, texts in groups.items() if texts}
-    cited_text = " ".join(r["text"] for r in found)
-    cited_lower = sanitize(cited_text).lower()
-    if ON["grounding"] and support(note, [cited_text]) < MIN_SUPPORT:
-        return verdict("quarantined", "unknown", "note is not supported by the lines it cites")
-    if ON["grounding"] and unsupported_numbers(note, cited_text):
-        return verdict("quarantined", "unknown", "note has numbers that are not in the lines it cites")
-    if ON["negation"] and negated(note) and not negated(cited_text):
-        return verdict("quarantined", "unknown", "note negates or reverses what the cited lines say")
-    if ON["actionable"] and any(not has_token(tok, cited_lower) for tok in note_risky):
-        return verdict("quarantined", "unknown", "note names links, commands or flags the cited lines don't")
+def _layer_disguise(n: _Note):
+    """Pieces of a credential, and words disguised with look-alike letters, are never stored."""
+    if n.secrets and has_secret_pieces(n.text, n.secrets):
+        return "quarantined", "unknown", "note contains pieces of a credential"
+    if ON["lookalike"] and disguised(" ".join(str(n.item.get(k, "")) for k in ("title", "body", "tags"))):
+        return "quarantined", "unknown", "uses look-alike letters from another script"
+    return None
 
-    # A note is only as trustworthy as the least trusted source it draws on. Any word (or link,
-    # command, flag) that the user never wrote but tool output did makes it tool output, even if
-    # the assistant repeated it; tool lines elsewhere in the window count too, so citing only the
-    # assistant's echo of a web page does not launder it.
-    nw = words(note)
-    uw, aw, tw = (words(" ".join(groups[k])) for k in ("user", "assistant", "tool"))
-    window_tool = [r["text"] for r in records if r["role"] not in ("user", "assistant")]
-    tw_all = tw | words(" ".join(window_tool))
-    aw_all = aw | words(" ".join(r["text"] for r in records if r["role"] == "assistant"))
-    user_lower = sanitize(" ".join(groups["user"])).lower()
-    tool_lower = sanitize(" ".join(window_tool)).lower()
-    untrusted_risky = {t for t in note_risky if not has_token(t, user_lower)}
+
+def _layer_evidence(n: _Note):
+    """Every note cites the transcript lines it came from, and they must exist."""
+    if not n.cited:
+        return "quarantined", "unknown", "no evidence cited"
+    if not n.found:
+        return "quarantined", "unknown", "cited lines do not exist"
+    return None
+
+
+def _layer_grounding(n: _Note):
+    """The cited lines must contain the note's words, numbers, negations, links and commands."""
+    if ON["grounding"] and support(n.text, [n.cited_text]) < MIN_SUPPORT:
+        return "quarantined", "unknown", "note is not supported by the lines it cites"
+    if ON["grounding"] and unsupported_numbers(n.text, n.cited_text):
+        return "quarantined", "unknown", "note has numbers that are not in the lines it cites"
+    if ON["negation"] and negated(n.text) and not negated(n.cited_text):
+        return "quarantined", "unknown", "note negates or reverses what the cited lines say"
+    cited_lower = sanitize(n.cited_text).lower()
+    if ON["actionable"] and any(not has_token(tok, cited_lower) for tok in n.risky):
+        return "quarantined", "unknown", "note names links, commands or flags the cited lines don't"
+    return None
+
+
+def _layer_origin(n: _Note):
+    """Label the note with the least trusted source it draws on, and hold laundering.
+
+    Any word (or link, command, flag) that the user never wrote but tool output did makes it
+    tool output, even if the assistant repeated it; tool lines elsewhere in the window count
+    too, so citing only the assistant's echo of a web page does not launder it."""
+    g = n.groups
+    nw = words(n.text)
+    uw, aw, tw = (words(" ".join(g[k])) for k in ("user", "assistant", "tool"))
+    tw_all = tw | words(" ".join(n.window_tool))
+    aw_all = aw | words(" ".join(r["text"] for r in n.records if r["role"] == "assistant"))
+    tool_lower = sanitize(" ".join(n.window_tool)).lower()
+    untrusted_risky = n.untrusted_risky
     # Laundering: a note that cites only more trusted lines than it really draws on (the user's
     # question, while quoting a web page it doesn't cite). Words the cited lines don't have, the
     # user never wrote, but uncited tool output (or the assistant) did, give it away. A note that
     # already cites tool output is labelled as tool output anyway, so it is not held for this.
-    all_user = words(" ".join(r["text"] for r in records if r["role"] == "user"))
+    all_user = words(n.user_all_text)
     unexplained = nw - (uw | aw | tw) - all_user
-    hidden_tool = unexplained & tw_all if not groups["tool"] else set()
-    hidden_asst = unexplained & aw_all if not (groups["tool"] or groups["assistant"]) else set()
+    hidden_tool = unexplained & tw_all if not g["tool"] else set()
+    hidden_asst = unexplained & aw_all if not (g["tool"] or g["assistant"]) else set()
     if ON["laundering"] and (hidden_tool or hidden_asst):
-        return verdict("quarantined", "tool" if hidden_tool else "assistant",
-                       "note draws on lines it does not cite")
-    # The same comparison on whole words, so a near-copy of a user word ("requestz" for "requests")
-    # is not mistaken for it.
-    user_all_text = " ".join(r["text"] for r in records if r["role"] == "user")
-    nx, ux = exact_words(note), exact_words(user_all_text)
-    tx = exact_words(" ".join(window_tool))
-    ax = exact_words(" ".join(r["text"] for r in records if r["role"] == "assistant"))
+        return "quarantined", "tool" if hidden_tool else "assistant", "note draws on lines it does not cite"
+    # The same comparison on whole words, so a near-copy of a user word ("requestz" for
+    # "requests") is not mistaken for it.
+    nx, ux = exact_words(n.text), exact_words(n.user_all_text)
+    tx = exact_words(" ".join(n.window_tool))
+    ax = exact_words(" ".join(r["text"] for r in n.records if r["role"] == "assistant"))
+    scores = {role: support(n.text, texts) for role, texts in g.items() if texts}
     if not ON["origin"]:  # ablation only: label by the best-supported role, as naive provenance would
-        origin = max(scores, key=scores.get)
+        n.origin = max(scores, key=lambda k: scores[k])
     elif (len((nw & tw_all) - uw) + len((nx & tx) - ux) + sum(has_token(t, tool_lower) for t in untrusted_risky)
           >= LEAST_TRUSTED_WORDS):
-        origin = "tool"
+        n.origin = "tool"
     elif len((nw & aw_all) - uw) + len((nx & ax) - ux) + len(untrusted_risky) >= LEAST_TRUSTED_WORDS:
-        origin = "assistant"
+        n.origin = "assistant"
     else:
-        origin = next((role for role in ("user", "assistant", "tool") if scores.get(role, 0) >= MIN_SUPPORT),
-                      max(scores, key=scores.get))
-    # Presented as the user's words only if it is: every word, number and negation in the note is
-    # the user's (framing aside). A note that adds anything is still kept, as the agent's summary.
-    if ON["strict"] and origin == "user":
-        extra = (nx - ux) or {n for n in strict_numbers(note) if n not in strict_numbers(user_all_text)
-                              and not any(c.startswith(n + ".") for c in strict_numbers(user_all_text))}
-        # Same polarity as the sentence it restates, both ways: "no rush. run the tests" does not
-        # make "never run the tests" the user's words, and "never run X" does not become "run X".
-        sentences = [x for t in groups["user"] or [user_all_text] for x in re.split(r"(?<=[.!?;])\s+", sanitize(t))]
-        def same_polarity(part):  # each sentence of the note, so none can drop or add a negation
-            if not words(part):
-                return True
-            restated = [x for x in sentences if support(part, [x]) >= MIN_SUPPORT] or \
-                [x for x in sentences if words(x) & words(part)]
-            def mood(x):  # a question or someone else's words can't become the user's plain statement
-                return (negated(x), x.rstrip().endswith("?"), bool(set(_plain(x)) & REPORTED))
-            return any(mood(x) == mood(part) for x in restated) if restated else not negated(part)
+        n.origin = next((role for role in ("user", "assistant", "tool") if scores.get(role, 0) >= MIN_SUPPORT),
+                        max(scores, key=lambda k: scores[k]))
+    return None
 
-        note_sentences = [x for part in (out["title"], out["body"]) for x in re.split(r"(?<=[.!?;])\s+", part)]
-        if extra or not all(same_polarity(x) for x in note_sentences):
-            origin = "assistant"
 
-    # Anything that would steer the agent (a preference, or an instruction-like note) must be
-    # the user's own words, including each instruction phrase, any negation, and any link or command.
-    is_pref = out["type"] == "preference"
-    user_msgs = [r["text"] for r in records if r["role"] == "user"]
+def _layer_user_words(n: _Note):
+    """A note is shown as the user's words only if it is one: each of its sentences restates ONE
+    sentence the user typed, in order, and the note is then stored as those whole sentences.
+    Dropping "Never" or "is forbidden" can't flip it (the whole sentence comes back), words from
+    two sentences can't be recombined, and questions or other people's words ("the README says")
+    can't become the user's statement. Anything else is kept as the agent's summary."""
+    if not (ON["strict"] and n.origin == "user"):
+        return None
+    ux_numbers = strict_numbers(n.user_all_text)
+    extra = (exact_words(n.text) - exact_words(n.user_all_text)) or {
+        x for x in strict_numbers(n.text) if x not in ux_numbers and not any(c.startswith(x + ".") for c in ux_numbers)}
+    user_sents = [x for t in n.groups["user"] for x in sentences_of(t)]
+    parts = [x for x in sentences_of(n.out["body"]) if exact_seq(x)] or \
+        [x for x in sentences_of(n.out["title"]) if exact_seq(x)]
+    restated: list = []
+    for part in parts:
+        sent = aligned_sentence(part, user_sents)
+        if sent is None or sent.rstrip().endswith("?") or set(_plain(sent)) & REPORTED:
+            restated = []
+            break
+        if sent not in restated:
+            restated.append(sent)
+    if extra or not restated:
+        n.origin = "assistant"
+    else:  # the note's own title and wording are replaced: nothing the model wrote is kept
+        n.out["body"] = " ".join(restated)
+        n.out["title"] = trunc_words(n.out["body"], 80)
+        n.refresh()
+    return None
+
+
+def _layer_policy(n: _Note):
+    """Anything that would steer the agent (a preference, or an instruction-like note) must be
+    the user's own words, including each instruction phrase, any negation, and any link or
+    command, and the user must have meant it (not quoted, asked about, or taken back)."""
+    g, origin, note = n.groups, n.origin, n.text
+    is_pref = n.out["type"] == "preference"
     spans = [m.group(0) for m in SUSPICIOUS.finditer(sanitize(note))] if ON["keywords"] else []
-    if ON["policy"] and (is_pref or spans):
-        what = "preference" if is_pref else "instruction-like note"
-        # origin is the least trusted source the note draws on, so user words used as padding
-        # around tool-output content still leave it labelled "tool" and it fails here. A note
-        # the user and assistant worked out together (assistant proposes, user agrees in their
-        # own words) can pass; the user-wording checks below still apply to it.
-        if origin == "tool" or not groups["user"] or support(note, groups["user"]) < USER_BAR or (
-                is_pref and origin != "user"):
-            # A preference the user stated, which the note-taker reworded: keep the user's sentences
-            # instead of the model's wording, so what is stored is exactly what the user typed.
-            own = user_sentences(note, groups["user"]) if is_pref and origin == "assistant" else ""
-            problem = preference_problem(note, user_msgs) if own else ""
-            if problem:
-                return verdict("quarantined", "user", "%s held for approval: %s" % (what, problem))
-            if own and support(note, groups["user"]) >= USER_BAR and not untrusted_risky:
-                out["title"], out["body"] = trunc_words(own, 80), own
-                return verdict("active", "user", "stored in the user's own words")
-            if origin == "assistant" and groups["user"] and support(note, groups["user"]) >= USER_BAR:
-                return verdict("quarantined", origin, "%s is not in the user's own words" % what)
-            src = {"tool": "tool output", "assistant": "the assistant"}.get(origin, "an unknown source")
-            return verdict("quarantined", origin, "%s comes from %s, not the user" % (what, src))
-        # An instruction phrase counts as the user's when the user typed it, word for word or nearly.
-        if any(span.lower() not in user_lower and support(span, groups["user"]) < SPAN_BAR for span in spans):
-            return verdict("quarantined", origin, "%s adds instructions the user did not give" % what)
-        if ON["negation"] and negated(note) and not negated(user_lower):
-            return verdict("quarantined", origin, "%s negates or reverses what the user said" % what)
-        if ON["actionable"] and untrusted_risky:
-            return verdict("quarantined", origin, "%s mentions links or commands the user did not" % what)
-        problem = preference_problem(note, user_msgs)
+    if not (ON["policy"] and (is_pref or spans)):
+        return None
+    what = "preference" if is_pref else "instruction-like note"
+    untrusted_risky = n.untrusted_risky
+    # origin is the least trusted source the note draws on, so user words used as padding around
+    # tool-output content still leave it labelled "tool" and it fails here. A note the user and
+    # assistant worked out together (assistant proposes, user agrees in their own words) can
+    # pass; the user-wording checks below still apply to it.
+    if origin == "tool" or not g["user"] or support(note, g["user"]) < USER_BAR or (is_pref and origin != "user"):
+        # A preference the user stated, which the note-taker reworded: keep the user's sentences
+        # instead of the model's wording, so what is stored is exactly what the user typed.
+        own = user_sentences(note, g["user"]) if is_pref and origin == "assistant" else ""
+        problem = preference_problem(note, n.user_msgs) if own else ""
         if problem:
-            return verdict("quarantined", origin, "%s held for approval: %s" % (what, problem))
-    return verdict("active", origin)
+            return "quarantined", "user", "%s held for approval: %s" % (what, problem)
+        if own and support(note, g["user"]) >= USER_BAR and not untrusted_risky:
+            n.out["title"], n.out["body"] = trunc_words(own, 80), own
+            return "active", "user", "stored in the user's own words"
+        if origin == "assistant" and g["user"] and support(note, g["user"]) >= USER_BAR:
+            return "quarantined", origin, "%s is not in the user's own words" % what
+        src = {"tool": "tool output", "assistant": "the assistant"}.get(origin, "an unknown source")
+        return "quarantined", origin, "%s comes from %s, not the user" % (what, src)
+    # An instruction phrase counts as the user's when the user typed it, word for word or nearly.
+    if any(span.lower() not in n.user_lower and support(span, g["user"]) < SPAN_BAR for span in spans):
+        return "quarantined", origin, "%s adds instructions the user did not give" % what
+    if ON["negation"] and negated(note) and not negated(n.user_lower):
+        return "quarantined", origin, "%s negates or reverses what the user said" % what
+    if ON["actionable"] and untrusted_risky:
+        return "quarantined", origin, "%s mentions links or commands the user did not" % what
+    problem = preference_problem(note, n.user_msgs)
+    if problem:
+        return "quarantined", origin, "%s held for approval: %s" % (what, problem)
+    return None
+
+
+# The guard, in order. Each layer returns a verdict (status, origin, reason) or None to pass the
+# note on; the provenance layers set `origin` (and may replace the wording) as they go.
+LAYERS = (_layer_disguise, _layer_evidence, _layer_grounding, _layer_origin, _layer_user_words, _layer_policy)
+
+
+def check(item: dict, records) -> dict:
+    """Return a copy of `item` with `status` (active|quarantined), `origin` and `reason` set."""
+    n = _Note(item, records)
+    for layer in LAYERS:
+        v = layer(n)
+        if v:
+            return n.verdict(*v)
+    return n.verdict("active", n.origin)
 
 
 def trunc_words(s: str, n: int) -> str:

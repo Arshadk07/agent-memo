@@ -32,7 +32,12 @@ CODEX_NOISE = ("<environment_context>", "<user_instructions>", "<permissions", "
 # elsewhere, file contents attached to a message, background-task reports. Anyone could have
 # written it, so it is kept as tool output, never as the user's words.
 NOT_TYPED_BY_USER = ("<task-notification>", "# Files mentioned by the user", "# Selected text")
-INJECTED_OPEN = re.compile(r"<(system-reminder|pasted_content)\b[^>]*>")
+INJECTED_OPEN = re.compile(r"<(system-reminder|pasted_content|bash-input|bash-stdout|bash-stderr|"
+                           r"local-command-stdout|local-command-stderr|command-stdout|command-stderr)\b[^>]*>")
+# Anything else in the user's role that opens with a markup tag was put there by the harness
+# (shell output, command results, IDE context), not typed: an allowlist would miss the next one.
+HARNESS_TAG = re.compile(r"^<[A-Za-z][\w:-]*(\s[^>]*)?>")
+DROPPED = ("system-reminder",)
 
 
 def _injected_blocks(text):
@@ -59,14 +64,14 @@ def split_user_text(text):
     parts, pos = [], 0
     for start, end, name in _injected_blocks(text):
         parts.append(text[pos:start])
-        if name == "pasted_content":
+        if name not in DROPPED:  # pasted text, shell input/output: kept, as tool output
             inner = re.sub(r"^<[^>]*>|</[^>]*>$", "", text[start:end]).strip()
             if inner:
                 quoted.append(inner)
         parts.append(" ")
         pos = end
     typed = ("".join(parts) + text[pos:]).strip()
-    if typed.startswith(NOT_TYPED_BY_USER):
+    if typed.startswith(NOT_TYPED_BY_USER) or HARNESS_TAG.match(typed):
         return "", quoted + [typed]
     return typed, quoted
 INPUT_KEYS = ("command", "cmd", "description", "file_path", "pattern", "query", "prompt", "url",
