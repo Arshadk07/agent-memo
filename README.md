@@ -7,12 +7,27 @@ session has forgotten. `agent-memo` captures them automatically through the agen
 own hooks, stores them in a single SQLite file on your machine, and feeds the relevant
 ones back when a new session starts in the same project.
 
-- **No service, no API key, no dependencies.** Python standard library + SQLite FTS5.
-  Extraction runs through the agent CLI you already pay for (`codex exec` or `claude -p`).
-- **Cheap by design.** Captures are incremental (only new transcript bytes), throttled,
-  and run in the background, so hooks return in milliseconds.
-- **Inspectable.** Every note has an id you can `show`, `search` or `delete`, and a
-  `usage` report shows which notes are ever retrieved.
+![agent-memo demo: set up Codex, see saved notes, preview the next session's context, search](https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/demo.gif)
+
+## Why agent-memo
+
+- **One memory for Codex and Claude Code.** Notes from either agent land in the same
+  store, so switching tools doesn't mean starting over.
+- **Nothing extra to run or pay for.** No server, no vector database, no API key, no
+  dependencies: Python's standard library and one SQLite file you can open, back up or
+  delete. Note-taking runs through the agent CLI and plan you already have (`codex exec` or
+  `claude -p`).
+- **Safe by default.** The note-taker runs with every tool switched off, treats the
+  transcript as data rather than instructions, and masks API keys, tokens and passwords
+  before anything is saved. Notes reach your agent labelled as background, not orders.
+- **You can see what it knows.** `memo context` shows exactly what the next session will
+  receive; `memo usage` shows which notes are actually used, so you can prune the rest.
+- **Easy to undo.** `memo setup <agent> --write` backs up your config first, and
+  `--remove` puts it back.
+- **Cheap.** Captures read only the new part of a transcript, are throttled, and run in
+  the background, so hooks return in milliseconds.
+
+## How it fits together
 
 ```
  agent session ──hooks──▶ memo hook Stop / PreCompact / SessionEnd
@@ -65,6 +80,7 @@ memo backfill --run      # captures them one at a time
 ```bash
 memo search flaky test retry      # words are ANDed, falls back to OR if nothing matches
 memo recent --here --since 7d     # latest notes for the current project
+memo context                      # what a new session in this folder will receive
 memo add "Staging DB is read-only" "Writes go through the admin API." --type fact
 memo show 42
 memo delete 42

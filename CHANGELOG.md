@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `memo context` previews what a new session in the current folder receives (not counted
+  in `memo usage`).
+- Paths under a symlinked home (macOS `/var` → `/private/var`) now display as `~/...`.
+- Setup messages show `~/...` paths.
+- README: demo GIF (`docs/demo.tape`, regenerate with `vhs docs/demo.tape`) and a
+  "Why agent-memo" section.
+
 ## 0.2.0 (2026-12-19)
 
 - `memo setup <agent> --write` adds the hooks and skills to Codex or Claude Code config:

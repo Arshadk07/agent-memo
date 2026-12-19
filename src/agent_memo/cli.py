@@ -118,7 +118,7 @@ def fmt_line(r, body_cap=220):
     return "- [%s %s] %s — %s" % (r["ts"][5:10], r["type"], r["title"], trunc(r["body"], body_cap))
 
 
-def build_context(cwd):
+def build_context(cwd, record=True):
     con = store.connect()
     under = cwd.rstrip("/") + "/%"
     proj = con.execute(
@@ -129,7 +129,8 @@ def build_context(cwd):
         % (",".join(str(r["id"]) for r in proj) or "0"), (config.CONFIG["inject_global"],)).fetchall()
     if not proj and not prefs:
         return ""
-    store.log_retrieval(con, "inject", "", list(proj) + list(prefs), project=cwd)
+    if record:  # previews (`memo context`) must not inflate the usage report
+        store.log_retrieval(con, "inject", "", list(proj) + list(prefs), project=cwd)
     total = con.execute("SELECT count(*) FROM observations").fetchone()[0]
     n_proj = con.execute("SELECT count(*) FROM observations WHERE project=? OR project LIKE ?",
                          (cwd, under)).fetchone()[0]
@@ -171,6 +172,13 @@ def cmd_hook(a):
                 spawn_capture(sid, transcript, cwd, ev, a.agent or detect_agent(transcript))
     except Exception as e:  # hooks must never fail the agent
         log("hook %s error: %s" % (ev, e))
+    return 0
+
+
+def cmd_context(a):
+    """Print what the agent receives when a session starts in this folder (not counted as usage)."""
+    ctx = build_context(os.path.abspath(a.cwd or os.getcwd()), record=False)
+    print(ctx or "(no notes for %s yet)" % short_project(os.path.abspath(a.cwd or os.getcwd())))
     return 0
 
 
@@ -435,6 +443,9 @@ def build_parser():
     s.add_argument("query", nargs="*")
     common(s)
     s.set_defaults(fn=cmd_search)
+    cx = sp.add_parser("context", help="preview what a new session in this folder receives")
+    cx.add_argument("--cwd", help="folder to preview (default: current folder)")
+    cx.set_defaults(fn=cmd_context)
     r = sp.add_parser("recent", help="latest observations")
     common(r)
     r.set_defaults(fn=cmd_recent)

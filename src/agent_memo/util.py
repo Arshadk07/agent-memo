@@ -17,11 +17,14 @@ def log(msg: str) -> None:
 
 def short_project(p: str) -> str:
     """Show paths under the home directory as `~/...`."""
-    try:
-        rel = Path(p).relative_to(Path.home())
+    home = Path.home()
+    for base in (home, home.resolve()):  # macOS: /var is a symlink to /private/var
+        try:
+            rel = Path(p).relative_to(base)
+        except ValueError:
+            continue
         return "~" if str(rel) == "." else "~/" + str(rel)
-    except ValueError:
-        return p
+    return p
 
 
 def trunc(s, n: int) -> str:

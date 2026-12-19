@@ -165,3 +165,34 @@ def test_redact_is_fast_on_hostile_input():
         t0 = time.perf_counter()
         store.redact(hostile)
         assert time.perf_counter() - t0 < 0.5
+
+
+def test_context_previews_session_start_without_counting_usage(memo_home, tmp_path, capsys):
+    from agent_memo import store
+    from agent_memo.cli import main
+
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    main(["add", "--cwd", str(proj), "Queue uses advisory locks", "Redis locks dropped jobs."])
+    capsys.readouterr()
+    assert main(["context", "--cwd", str(proj)]) == 0
+    out = capsys.readouterr().out
+    assert "Queue uses advisory locks" in out and "background information" in out
+    con = store.connect()
+    assert con.execute("SELECT count(*) FROM retrievals").fetchone()[0] == 0
+
+    main(["context", "--cwd", str(tmp_path / "empty")])
+    assert "no notes" in capsys.readouterr().out
+
+
+def test_short_project_handles_symlinked_home(tmp_path, monkeypatch):
+    from agent_memo.util import short_project
+
+    real = tmp_path / "real-home"
+    (real / "proj").mkdir(parents=True)
+    link = tmp_path / "link-home"
+    link.symlink_to(real)
+    monkeypatch.setenv("HOME", str(link))
+    assert short_project(str(real / "proj")) == "~/proj"
+    assert short_project(str(link / "proj")) == "~/proj"
+    assert short_project("/somewhere/else") == "/somewhere/else"

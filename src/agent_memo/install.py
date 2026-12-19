@@ -16,6 +16,7 @@ from pathlib import Path
 
 from . import config
 from .transcripts import CLAUDE, CODEX
+from .util import short_project
 
 HOOK_EVENTS = ("SessionStart", "Stop", "PreCompact", "SessionEnd")
 HOOK_MARKER = "-m agent_memo hook"
@@ -74,13 +75,17 @@ def _atomic_write(path: Path, text: str) -> None:
         raise
 
 
+def _show(path: Path) -> str:
+    return short_project(str(path))
+
+
 def _write(path: Path, old: str, new: str, messages: list) -> None:
     if new == old:
-        messages.append("%s already up to date." % path)
+        messages.append("%s already up to date." % _show(path))
         return
     backup = _backup(path)
     _atomic_write(path, new)
-    messages.append("Updated %s%s." % (path, " (backup: %s)" % backup.name if backup else ""))
+    messages.append("Updated %s%s." % (_show(path), " (backup: %s)" % backup.name if backup else ""))
 
 
 # ------------------------------------------------------------------------------- codex
@@ -144,7 +149,7 @@ def install_codex(messages: list) -> None:
 def remove_codex(messages: list) -> None:
     path = config.codex_home() / "config.toml"
     if not path.exists():
-        messages.append("%s does not exist; nothing to remove." % path)
+        messages.append("%s does not exist; nothing to remove." % _show(path))
         return
     old = path.read_text()
     new = _strip_codex_block(old)
@@ -198,7 +203,7 @@ def remove_claude(messages: list) -> None:
     if "hooks" in data and not hooks:
         del data["hooks"]
     if not old:
-        messages.append("%s does not exist; nothing to remove." % path)
+        messages.append("%s does not exist; nothing to remove." % _show(path))
         return
     _write(path, old, json.dumps(data, indent=2) + "\n", messages)
 
@@ -219,11 +224,11 @@ def install_skills(agent: str, messages: list) -> None:
             if current == body:
                 continue
             if SKILL_OWNER_MARK not in current:  # someone else's skill with the same name
-                messages.append("Skipped skill %s: %s exists and is not agent-memo's." % (src.name, dest))
+                messages.append("Skipped skill %s: %s exists and is not agent-memo's." % (src.name, _show(dest)))
                 continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         _atomic_write(dest, body)
-        messages.append("Installed skill %s -> %s" % (src.name, dest.parent))
+        messages.append("Installed skill %s -> %s" % (src.name, _show(dest.parent)))
 
 
 def remove_skills(agent: str, messages: list) -> None:
@@ -232,7 +237,7 @@ def remove_skills(agent: str, messages: list) -> None:
         skill = dest / "SKILL.md"
         if skill.exists() and SKILL_OWNER_MARK in skill.read_text():
             shutil.rmtree(dest)
-            messages.append("Removed skill %s" % dest)
+            messages.append("Removed skill %s" % _show(dest))
 
 
 # -------------------------------------------------------------------------------- entry
