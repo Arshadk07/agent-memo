@@ -62,9 +62,11 @@ The note-taker is an LLM, so it can be fooled. Each layer after the first assume
    - words written with look-alike letters from another script are rejected.
 5. **Sanitizing.** Compatibility forms are folded (NFKC), then every format, control and
    private-use character is removed (zero-width and bidi characters, Unicode tags,
-   variation selectors, terminal escape codes), on every path into the store. Text in the
-   user's turn that the harness put there (anything opening with a markup tag, such as
-   shell-command output) is tool output.
+   variation selectors, terminal escape codes), on every path into the store, and hyphen
+   look-alikes are folded to "-". Text in the user's turn that the harness put there is tool
+   output: any tagged block (IDE selections, opened files, pasted content), anything opening
+   with a tag, and a whole message that contains shell-command tags, since command output can
+   plant closing tags of any kind.
 6. **Secret masking.** API keys, tokens, private keys, `password=`-style values and
    passwords inside URLs are masked; any 8 or more characters of a secret seen anywhere in
    the session are masked too, and a note holding 10 characters of one in a row (spaces
@@ -82,7 +84,11 @@ Enforced by code whatever the model writes, tested in `tests/` and by the worst-
 benchmark that CI runs on every push:
 
 - a note presented as the user's words is a sentence the user typed, verbatim (credentials
-  masked); `bench/fuzz.py` checks this on 100,000 mutated notes on every CI run;
+  masked), and it is shown whole, never cut; `bench/fuzz.py` checks this on 100,000 mutated
+  notes on every CI run, on the stored note and on the line the next session reads;
+- a preference the user quoted ("From the README: …"), judged, imagined, asked about,
+  contradicted or took back is held for `memo approve`, and only a person at a terminal can
+  approve or delete a note;
 - a preference is only active if it came from the user, or the user approved it;
 - text inside a tool result, pasted content or an assistant message cannot pass as the user;
 - a hook fired inside a repository does not import code from that repository;

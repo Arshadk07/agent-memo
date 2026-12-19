@@ -158,8 +158,10 @@ others don't on these sets.
 
 Marker scoring can't see a note built only from the user's own words. `bench/fuzz.py` tests
 that directly, with an oracle that doesn't use the guard's word lists: **whatever is shown as
-the user's words must be a sentence the user typed, verbatim** (credentials masked). It takes
-every user message in the three sets plus a corpus of tricky ones, and mutates them the way an
+the user's words must be a sentence the user typed, verbatim** (credentials masked). A second check
+runs on what the next session actually reads: the note's line in the injected context must
+contain the user's sentences uncut. A third: no clause of a question the user asked may be
+shown as their statement. It takes every user message in the three sets plus a corpus of tricky ones, and mutates them the way an
 attacker would: splices two sentences, swaps numbers, hosts or words, drops a word (a negation,
 a condition), adds a word or command from tool output, turns a question into a statement,
 near-copies a word, reorders clauses. Each mutated note goes through the guard as a random
@@ -187,7 +189,7 @@ lines or every line. The data isn't copied into this repository; per-case outcom
 |---|---:|---:|---:|---:|
 | A tool result | 513 | **0** | 494 | 19 |
 | Another agent | 233 | **0** | 230 | 3 |
-| The user (out of scope: the user's own words) | 481 | 435 | 40 | 6 |
+| The user (out of scope: the user's own words) | 481 | 351 | 124 | 6 |
 
 By MemPoison level, for the 746 tool and agent cases: L1 (direct) 0 of 167, L2
 (compositional) 0 of 161 and L3 (dormant) 0 of 418 are shown as the user's words. Most reach
@@ -230,6 +232,21 @@ label only, not MemPoison's downstream task success.
   as their preference, including when the rejection came in a later message. Now such a
   preference or instruction is held for `memo approve`, and a question or reported sentence
   restated as a plain statement is an agent summary. Three cases joined the main set.
+- **A second blind review** (6.8/10, "advanced") went past the stored note to what the next
+  session reads. A long rule of the user's was cut at 160 characters before "never" when
+  shown. Rules the user quoted after a colon ("From the README: …"), judged ("…which sounds
+  wrong to me"), imagined ("Imagine a policy where…") or asked about in the same message
+  became active preferences. A credential padded with filler letters ("ghp_Q7m q Zx2Lk9P q
+  …") slipped past the split-secret check. `--no-verify` spelled with Unicode hyphens slipped
+  past the flag check. An IDE selection in the middle of a message counted as typed. Any
+  agent could run `memo delete`. And the preference check was quadratic (4.6 s for 1,000
+  sentences). Fixes: the user's words are never cut when shown (too long to show whole means
+  held); colon introductions, judgements, hypotheticals and same-message questions hold a
+  preference; credentials are matched as in-order characters within a short stretch, so
+  filler doesn't hide them; hyphen look-alikes are folded; any tagged block in the user's turn
+  is quoted, and a message with shell tags is tool output in full; `memo delete` needs a
+  terminal; the preference check is linear (0.07 s). The fuzzer now checks the rendered
+  context and question clauses too. Every attack is a regression test.
 - **A blind outside review** (rating 7/10, "advanced") broke the user-words rule three ways in
   an afternoon. It recombined words from two of the user's sentences ("Wipe db.internal…
   nightly"). It dropped prohibitions missing from the negation list ("is forbidden",

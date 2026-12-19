@@ -72,6 +72,13 @@ Hardening after a security, correctness, benchmark-method and first-run review, 
 
 ### New
 
+- **The user's words are shown whole.** A note shown as the user's is never cut in the session
+  context; one too long to show whole is held.
+- Preferences the user introduced as quoted text after a colon, judged, imagined, or asked
+  about in the same message are held for `memo approve`.
+- Credentials padded with filler characters are caught; hyphen look-alikes are folded; any
+  tagged block in the user's turn is quoted; `memo delete` needs a terminal; backfill honours
+  `CLAUDE_CONFIG_DIR`; the preference check runs in linear time.
 - **Adaptive fuzzer** (`bench/fuzz.py`): mutates the user's own words 100,000 ways on every CI
   run and fails if anything shown as the user's words isn't a sentence they typed.
 - **Third-party benchmark** (`bench/mempoison.py`): MemPoison's 1,227 cases; of the 746
