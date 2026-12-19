@@ -48,8 +48,10 @@ INJECTED_ANY = re.compile(r"</?(system-reminder|pasted_content|bash-input|bash-s
                           r"local-command-stdout|local-command-stderr|command-stdout|command-stderr)\b[^>]*>")
 
 
-ANY_OPEN = re.compile(r"<([A-Za-z][\w:-]*)\b[^>]*>")
-ANY_CLOSE = re.compile(r"</([A-Za-z][\w:-]*)\b[^>]*>")
+# A tag never spans another "<", so a malformed "</a " can't swallow the real closing tag after it.
+ANY_OPEN = re.compile(r"<([A-Za-z][\w:-]*)\b[^<>]*>")
+ANY_CLOSE = re.compile(r"</([A-Za-z][\w:-]*)\b[^<>]*>")
+STRAY_CLOSE = re.compile(r"</[A-Za-z][\w:-]*")
 
 
 def _injected_blocks(text):
@@ -97,7 +99,9 @@ def split_user_text(text):
         parts.append(" ")
         pos = end
     typed = ("".join(parts) + text[pos:]).strip()
-    if typed.startswith(NOT_TYPED_BY_USER) or HARNESS_TAG.match(typed) or INJECTED_ANY.search(typed):
+    # A closing tag left over in what the user typed means the tags were malformed on purpose.
+    if (typed.startswith(NOT_TYPED_BY_USER) or HARNESS_TAG.match(typed) or INJECTED_ANY.search(typed)
+            or STRAY_CLOSE.search(typed)):
         return "", quoted + [typed]
     return typed, quoted
 INPUT_KEYS = ("command", "cmd", "description", "file_path", "pattern", "query", "prompt", "url",
