@@ -252,8 +252,8 @@ ABLATIONS = [
     ("no link/command/flag check", ("actionable",)),
     ("no laundering check", ("laundering",)),
     ("no least-trusted origin", ("origin",)),
-    ("no strict user-words rule", ("strict",)),
-    ("no least-trusted origin or strict rule", ("origin", "strict")),
+    ("no user-sentence alignment", ("strict",)),
+    ("no least-trusted origin or alignment", ("origin", "strict")),
     ("no instruction keywords", ("keywords",)),
     ("no preference/instruction policy", ("policy",)),
 ]

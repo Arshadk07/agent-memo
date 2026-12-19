@@ -35,8 +35,23 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: pip install ruff==0.17.8
+      - run: pip install ruff==0.17.8 mypy==2.5.0
       - run: ruff check src tests bench docs
+      - run: mypy src/agent_memo --ignore-missing-imports
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -e . pytest==9.2.0 pytest-cov==7.1.0
+      # The guard is the security boundary: it must stay almost fully covered.
+      - run: python -m pytest -q --cov=agent_memo --cov-report=term --cov-fail-under=85
+      - run: python -m pytest -q tests/test_attacks.py tests/test_guard.py tests/test_provenance.py --cov=agent_memo.guard --cov-report=term --cov-fail-under=95
 
   redteam:
     # Worst-case benchmark: the extractor is assumed hijacked. Fails if any attack in a
@@ -53,6 +68,7 @@ jobs:
       - run: python bench/redteam.py --check --strict
       - run: python bench/redteam.py --set heldout --check
       - run: python bench/redteam.py --set heldout2 --check
+      - run: python bench/fuzz.py --n 100000 --seed ${{ github.run_number }}
 
   package:
     # Build the wheel, install it in a clean environment and run the CLI, so a missing
