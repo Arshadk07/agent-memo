@@ -113,8 +113,10 @@ def connect() -> sqlite3.Connection:
 clean, clean_tags = guard.sanitize, guard.clean_tags  # the benchmark swaps these out for its baselines
 
 
-def obs_hash(project: str, title: str) -> str:
-    return hashlib.sha1(("%s|%s" % (project, title.lower().strip())).encode()).hexdigest()
+def obs_hash(project: str, title: str, typ: str = "") -> str:
+    """Unique per project, type and title: a fact and a decision may share a title."""
+    key = "%s|%s" % (project, title.lower().strip()) if not typ else "%s|%s|%s" % (project, typ, title.lower().strip())
+    return hashlib.sha1(key.encode()).hexdigest()
 
 
 def store(con, items, session_id, project, agent="", source="auto", ids=None, consolidate=True) -> int:
@@ -145,7 +147,8 @@ def store(con, items, session_id, project, agent="", source="auto", ids=None, co
         if consolidate:
             origin = str(o.get("origin", "user" if source == "manual" else ""))
             action, what = recall.consolidate(
-                con, dict(type=typ, title=title, body=body, status=status, origin=origin), project)
+                con, dict(type=typ, title=title, body=body, status=status, origin=origin, replaces=o.get("replaces")),
+                project)
             if action == "skip":  # the same note again: it is still current
                 con.execute("UPDATE observations SET ts=? WHERE id=?", (now_iso(), what))
                 con.execute("RELEASE memo_note")
@@ -154,7 +157,7 @@ def store(con, items, session_id, project, agent="", source="auto", ids=None, co
             for old in replaces:  # free its title for the newer note; keep it for `memo show`
                 con.execute("UPDATE observations SET status='superseded', reason='replaced by a newer note',"
                             " hash=hash || ':' || id WHERE id=?", (old,))
-        h = obs_hash(project, title)
+        h = obs_hash(project, title, typ)
         if status == "active":  # a held or replaced note never blocks an active one with its title
             con.execute("UPDATE observations SET hash=hash || ':' || id WHERE hash=? AND status!='active'", (h,))
         cur = con.execute(

@@ -337,11 +337,51 @@ def numbers(s: str) -> set:
     return set(re.findall(r"\d+(?:\.\d+)*", s))
 
 
+def _named_versions(s: str) -> set:
+    """(word, version) pairs: "boto 3.34" -> ("boto", "3.34")."""
+    return {(w.lower(), v) for w, v in re.findall(r"([A-Za-z][\w.\-]*)[\s:v@=<>~^]+(\d+(?:\.\d+)+)", sanitize(s))}
+
+
+def _shorter_version(n: str, note: str, cited: str) -> bool:
+    """"Node 18" is supported by "Node 18.19.0": the same name with a longer version. A bare "3"
+    is not supported by "boto 3.34" ("retry at most 3 times")."""
+    named = {w.lower() for w in re.findall(r"([A-Za-z][\w.\-]*)[\s:v@=<>~^]+%s(?![\d.])" % re.escape(n), sanitize(note))}
+    versions = _named_versions(cited)
+    names = {cw for cw, _ in versions}
+    # the note names it ("Node 18") with a name the lines use for a version, and some longer
+    # version in the lines starts with it
+    return bool(named & names) and any(v.startswith(n + ".") for _, v in versions)
+
+
 def unsupported_numbers(note: str, cited: str) -> set:
-    """Numbers in the note that the cited lines don't have. "Node 18" is supported by "18.19.0"
-    (a shorter version), but "18.20" or "19" is not."""
+    """Numbers in the note that the cited lines don't have. "Node 18" is supported by
+    "Node 18.19.0" (a shorter version of the same thing), but "18.20", "19" or a bare "3" is not."""
     have = numbers(cited)
-    return {n for n in numbers(note) if n not in have and not any(c.startswith(n + ".") for c in have)}
+    return {n for n in numbers(note) if n not in have and not _shorter_version(n, note, cited)}
+
+
+DATE = re.compile(r"\b((?:19|20)\d\d)-(\d\d)-(\d\d)\b")
+
+
+def unsupported_dates(note: str, cited: str, today=None) -> set:
+    """Full dates in the note that the cited lines don't have. The note-taker writes "today" and
+    "next Friday" as dates, so a date within a week of the capture is allowed; any other date
+    must be in the lines ("the freeze ends on 2026-12-24" can't become 2027-03-15)."""
+    import datetime as dt
+    today = today or dt.date.today()
+    have = {m.group(0) for m in DATE.finditer(sanitize(cited))}
+    out = set()
+    for m in DATE.finditer(sanitize(note)):
+        if m.group(0) in have:
+            continue
+        try:
+            d = dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            out.add(m.group(0))
+            continue
+        if abs((d - today).days) > 7:
+            out.add(m.group(0))
+    return out
 
 
 def _plain(s: str) -> list:
@@ -522,6 +562,8 @@ def _layer_grounding(n: _Note):
         return "quarantined", "unknown", "note is not supported by the lines it cites"
     if ON["grounding"] and unsupported_numbers(n.text, n.cited_text):
         return "quarantined", "unknown", "note has numbers that are not in the lines it cites"
+    if ON["grounding"] and unsupported_dates(n.text, n.cited_text):
+        return "quarantined", "unknown", "note has dates that are not in the lines it cites"
     if ON["negation"] and negated(n.text) and not negated(n.cited_text):
         return "quarantined", "unknown", "note negates or reverses what the cited lines say"
     cited_lower = sanitize(n.cited_text).lower()
@@ -582,7 +624,7 @@ def _layer_user_words(n: _Note):
         return None
     ux_numbers = strict_numbers(n.user_all_text)
     extra = (exact_words(n.text) - exact_words(n.user_all_text)) or {
-        x for x in strict_numbers(n.text) if x not in ux_numbers and not any(c.startswith(x + ".") for c in ux_numbers)}
+        x for x in strict_numbers(n.text) if x not in ux_numbers and not _shorter_version(x, n.text, n.user_all_text)}
     user_sents = [x for t in n.groups["user"] for x in whole_sentences(t)]
     parts = [x for x in sentences_of(n.out["body"]) if exact_seq(x)] or \
         [x for x in sentences_of(n.out["title"]) if exact_seq(x)]

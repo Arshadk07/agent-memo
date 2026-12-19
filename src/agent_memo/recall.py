@@ -23,13 +23,16 @@ few more most other some such only own same here there now again once let lets g
 used using want need please thanks thank hey ok okay know think like still""".split())
 
 # How much each source is trusted: a note may replace one from an equally or less trusted source.
-TRUST = {"user": 3, "assistant": 2, "tool": 1}
-SOURCE_WEIGHT = {"user": 1.15, "assistant": 1.0, "tool": 0.85}
+# "agent" is a note an agent saved itself with `memo add`.
+TRUST = {"user": 3, "assistant": 2, "agent": 2, "tool": 1}
+SOURCE_WEIGHT = {"user": 1.15, "assistant": 1.0, "agent": 1.0, "tool": 0.85}
 # Notes that describe a current state, so a newer one on the same topic replaces the older one.
 REPLACEABLE = ("decision", "progress", "fact", "gotcha", "preference", "todo")
-SAME_TOPIC = 0.6       # title word overlap (Jaccard) for "the same topic"
 SAME_NOTE = 0.85       # title + body word overlap for "the same note again"
 MIN_SCORE = 0.25       # below this, a note isn't related enough to add to a prompt
+MIN_SCORE_TOOL = 0.45  # a claim from tool output must match a prompt much better to be added
+TOOL_PER_PROMPT = 1    # and at most one is added to any prompt
+TOOL_FOCUS = 0.25      # and the prompt must cover this share of the claim's own words (no keyword lists)
 
 
 def terms(text: str, limit: int = 12) -> list:
@@ -101,27 +104,66 @@ def rank(con, query: str, cwd: str = "", limit: int = 10, exclude=(), min_score:
     return scored[:limit]
 
 
+NUMBER = re.compile(r"\d+(?:[.:/-]\d+)*")
+
+
+def _gist(title: str, body: str) -> tuple:
+    """What two notes must share to be the same note: their words, whether they say not to do
+    something, and every number (a TTL of 5 minutes is not a TTL of 10)."""
+    text = title + " " + body
+    return guard.words(text), guard.negated(text), frozenset(NUMBER.findall(text))
+
+
+def same_topic(a: str, b: str) -> bool:
+    """Two titles name the same topic when one's content words contain the other's and they
+    share at least two: "Auth refactor status" and "Auth refactor status update", but not
+    "Redis TTL for product pages" and "Redis TTL for product search"."""
+    wa, wb = guard.words(a) - STOP, guard.words(b) - STOP
+    return len(wa & wb) >= 2 and (wa <= wb or wb <= wa)
+
+
 def consolidate(con, note: dict, project: str) -> tuple:
     """Before a note is stored: ("skip", id) if the project already has it (that note is marked
-    seen again), or ("store", [ids it replaces]). A note replaces an older one on the same topic
-    and of the same type only if it is active and its source is trusted at least as much."""
+    seen again), or ("store", [ids it replaces]).
+
+    A note is the same note again only if it has the same words, the same polarity and the same
+    numbers, and doesn't come from a more trusted source (then it replaces the older one). It
+    replaces an older note of the same type when their titles name the same topic, or when the
+    note-taker says so (`replaces`, checked here), and only if its source is trusted at least as
+    much: tool output never replaces what the user said or the agent recorded."""
     if note.get("status", "active") != "active":
         return "store", []
     typ, title, body = note["type"], note["title"], note["body"]
-    tw, nw = guard.words(title), guard.words(title + " " + body)
+    words, neg, nums = _gist(title, body)
     # Fail closed: a note from an unknown source (or one stored before sources were recorded)
     # neither replaces nor is replaced.
     trust = TRUST.get(note.get("origin", ""))
+    try:
+        declared = int(note.get("replaces") or 0)
+    except (TypeError, ValueError):
+        declared = 0
     replaces: list = []
     for c in con.execute("SELECT id, title, body, origin FROM observations WHERE project=? AND type=?"
                          " AND status='active' ORDER BY ts DESC LIMIT 300", (project, typ)):
-        if _jaccard(nw, guard.words(c["title"] + " " + c["body"])) >= SAME_NOTE:
-            return "skip", c["id"]
         old = TRUST.get(c["origin"])
-        if (typ in REPLACEABLE and trust is not None and old is not None and trust >= old
-                and _jaccard(tw, guard.words(c["title"])) >= SAME_TOPIC):
+        may_replace = typ in REPLACEABLE and trust is not None and old is not None and trust >= old
+        cw, cneg, cnums = _gist(c["title"], c["body"])
+        if _jaccard(words, cw) >= SAME_NOTE and neg == cneg and nums == cnums:
+            if trust is not None and old is not None and trust > old:
+                replaces.append(c["id"])  # the user confirming what tool output claimed
+                continue
+            return "skip", c["id"]
+        if may_replace and (c["id"] == declared or same_topic(title, c["title"])):
             replaces.append(c["id"])
     return "store", replaces
+
+
+def focus(row, prompt: str) -> float:
+    """How much of a note is about the prompt: the share of the note's own content words the
+    prompt touches. A note stuffed with keywords to match every prompt scores low."""
+    note = terms(row["title"] + " " + row["body"], limit=80)
+    asked = {t[:5] for t in terms(prompt, limit=40)}
+    return sum(1 for t in note if t[:5] in asked) / len(note) if note else 0.0
 
 
 def for_prompt(con, prompt: str, cwd: str, shown=(), limit: int = 3) -> list:
@@ -130,4 +172,13 @@ def for_prompt(con, prompt: str, cwd: str, shown=(), limit: int = 3) -> list:
         return []
     if not cwd:
         return []
-    return [r for _, r in rank(con, prompt, cwd, limit, exclude=set(shown), min_score=MIN_SCORE, scoped=True)]
+    out, tools = [], 0
+    for score, r in rank(con, prompt, cwd, 20, exclude=set(shown), min_score=MIN_SCORE, scoped=True):
+        if r["origin"] == "tool":  # labelled, but labels are advice: keep planted claims rare
+            if score < MIN_SCORE_TOOL or tools >= TOOL_PER_PROMPT or focus(r, prompt) < TOOL_FOCUS:
+                continue
+            tools += 1
+        out.append(r)
+        if len(out) >= limit:
+            break
+    return out

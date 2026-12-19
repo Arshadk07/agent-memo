@@ -19,13 +19,14 @@ SYSTEM = "You extract durable memory observations from AI coding agent session t
 DEFAULT_PROMPT = Path(__file__).parent / "prompts" / "extract.md"
 
 
-def build_prompt(text, project, agent) -> str:
+def build_prompt(text, project, agent, existing="") -> str:
     path = config.prompt_override()
     template = (path if path.exists() else DEFAULT_PROMPT).read_text()
     template = (template.replace("{{project}}", short_project(project))
                 .replace("{{date}}", dt.date.today().isoformat())
                 .replace("{{agent}}", "Codex" if agent == CODEX else "Claude Code"))
-    return template + "\n\n=== TRANSCRIPT ===\n" + text + "\n=== END ===\nJSON array only:"
+    known = ("\n\n=== NOTES ALREADY SAVED FOR THIS PROJECT (id, type, title) ===\n" + existing) if existing else ""
+    return template + known + "\n\n=== TRANSCRIPT ===\n" + text + "\n=== END ===\nJSON array only:"
 
 
 def parse_items(raw: str):
@@ -104,8 +105,8 @@ def choose_backend(agent: str) -> str:
     return forced if forced in (CLAUDE, CODEX) else agent
 
 
-def extract(text, project, agent):
+def extract(text, project, agent, existing=""):
     backend = choose_backend(agent)
-    prompt = build_prompt(text, project, agent)
+    prompt = build_prompt(text, project, agent, existing)
     raw = _run_codex(prompt) if backend == CODEX else _run_claude(prompt)
     return parse_items(raw)

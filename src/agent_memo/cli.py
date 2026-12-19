@@ -124,6 +124,14 @@ def cmd_capture(a):
             pass
 
 
+def existing_titles(con, cwd, limit=40):
+    """The project's current notes, newest first, for the note-taker to say what a new note
+    replaces. Titles only: they were checked when stored, and the transcript stays the evidence."""
+    rows = con.execute("SELECT id, type, title FROM observations WHERE status='active' AND " + PROJECT_MATCH +
+                       " ORDER BY ts DESC LIMIT ?", (cwd, under_pattern(cwd), limit)).fetchall()
+    return "\n".join("#%d [%s] %s" % (r["id"], r["type"], trunc(r["title"], 100)) for r in rows)
+
+
 def _capture_once(a):
     t0 = time.time()
     con = None
@@ -138,7 +146,7 @@ def _capture_once(a):
         if n == 0:
             _save_session(con, a, new_offset, captured=False)
             return 0
-        items = guard.check_all(extract(text, a.cwd, a.agent), records)
+        items = guard.check_all(extract(text, a.cwd, a.agent, existing_titles(con, a.cwd)), records)
         inserted = store.store(con, items, a.session, a.cwd, agent=a.agent)
         _save_session(con, a, new_offset, captured=True)
         held = sum(i["status"] == "quarantined" for i in items)

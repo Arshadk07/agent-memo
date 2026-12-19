@@ -3,6 +3,8 @@ window from one working session. Project: {{project}}. Today: {{date}}.
 
 Produce a JSON array of observations that will be useful in FUTURE sessions. Each item:
 {"type": "<type>", "title": "<≤12 words>", "body": "<≤60 words>", "tags": ["<tag>", ...], "evidence": [<line ids>]}
+If the item updates or contradicts a note already saved (listed before the transcript), add
+"replaces": <that note's id>, and give it the same type.
 
 Every transcript line starts with an id in brackets, like `[12] USER: ...`. In "evidence",
 list the ids (1-4 numbers) of the lines the observation is based on, and write the title

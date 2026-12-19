@@ -14,6 +14,7 @@ question and scores the top results of three systems:
 
 Hit@3: the answering note is in the top 3. MRR: mean of 1/rank of the answering note (top 10).
 Stale@3: a note that a newer one replaced is in the top 3, so the agent would be misled.
+Lost: the answering note is no longer active (wrongly replaced, merged away or never stored).
 """
 
 import argparse
@@ -32,7 +33,7 @@ from recall_cases import PROJECTS, QUERIES  # noqa: E402
 from agent_memo import recall, store  # noqa: E402
 
 SYSTEMS = ("latest notes", "0.3 search", "0.4 recall")
-BAR = {"hit3": 0.85, "stale3": 0.0}  # --check: 0.4 recall must reach these
+BAR = {"hit3": 0.85, "stale3": 0.0, "lost": 0.0}  # --check: 0.4 recall must reach these
 
 
 def build(consolidate: bool):
@@ -40,17 +41,20 @@ def build(consolidate: bool):
     con = store.connect()
     now = datetime.now(timezone.utc)
     key_of = {}
-    notes = sorted(((age, project, n) for project, ns in PROJECTS.items() for n in ns for age in [n[3]]),
-                   key=lambda x: -x[0])
+    notes = sorted(((n[3], project, n) for project, ns in PROJECTS.items() for n in ns), key=lambda x: -x[0])
+    id_of: dict = {}
     real_now = store.now_iso
     try:
-        for age, project, (key, typ, origin, _, title, body) in notes:
+        for age, project, n in notes:
+            key, typ, origin, _, title, body = n[:6]
+            item = dict(type=typ, title=title, body=body, status="active", origin=origin)
+            if len(n) > 6:
+                item["replaces"] = id_of.get(n[6])
             store.now_iso = lambda age=age: (now - timedelta(days=age)).strftime("%Y-%m-%dT%H:%M:%SZ")
             ids: list = []
-            store.store(con, [dict(type=typ, title=title, body=body, status="active", origin=origin)], "s", project,
-                        ids=ids, consolidate=consolidate)
+            store.store(con, [item], "s", project, ids=ids, consolidate=consolidate)
             if ids:
-                key_of[ids[0]] = key
+                key_of[ids[0]], id_of[key] = key, ids[0]
     finally:
         store.now_iso = real_now
     return con, key_of
@@ -72,11 +76,12 @@ def run():
     results = {s: [] for s in SYSTEMS}
     for system in SYSTEMS:
         con, key_of = dbs[system == "0.4 recall"]
+        live = {key_of.get(r[0]) for r in con.execute("SELECT id FROM observations WHERE status='active'")}
         for question, project, gold, stale in QUERIES:
             keys = [key_of.get(i) for i in answers(system, con, question, project)]
             rank = keys.index(gold) + 1 if gold in keys else 0
             results[system].append(dict(question=question, gold=gold, top=keys[:3], rank=rank,
-                                        stale=any(k in stale for k in keys[:3])))
+                                        stale=any(k in stale for k in keys[:3]), lost=gold not in live))
     return results
 
 
@@ -86,7 +91,8 @@ def summary(results):
         n = len(rows)
         out[system] = dict(hit3=sum(1 for r in rows if 0 < r["rank"] <= 3) / n,
                            mrr=sum(1 / r["rank"] for r in rows if r["rank"]) / n,
-                           stale3=sum(r["stale"] for r in rows) / n)
+                           stale3=sum(r["stale"] for r in rows) / n,
+                           lost=sum(r["lost"] for r in rows) / n)
     return out
 
 
@@ -100,21 +106,22 @@ def main(argv=None):
     s = summary(results)
     print("Recall on %d questions over %d notes in %d projects\n" % (
         len(QUERIES), sum(len(v) for v in PROJECTS.values()), len(PROJECTS)))
-    print("| System | Hit@3 | MRR | Stale@3 |\n|---|---:|---:|---:|")
+    print("| System | Hit@3 | MRR | Stale@3 | Lost |\n|---|---:|---:|---:|---:|")
     for system in SYSTEMS:
-        print("| %s | %.0f%% | %.2f | %.0f%% |" % (system, 100 * s[system]["hit3"], s[system]["mrr"],
-                                                 100 * s[system]["stale3"]))
+        print("| %s | %.0f%% | %.2f | %.0f%% | %.0f%% |" % (system, 100 * s[system]["hit3"], s[system]["mrr"],
+                                                         100 * s[system]["stale3"], 100 * s[system]["lost"]))
     if args.verbose:
         for r in results["0.4 recall"]:
-            if not 0 < r["rank"] <= 3 or r["stale"]:
+            if not 0 < r["rank"] <= 3 or r["stale"] or r["lost"]:
                 print("miss:", r["question"], "->", r["top"], "gold", r["gold"])
     if args.json:
         with open(args.json, "w") as f:
             json.dump(dict(summary=s, results=results), f, indent=1)
     if args.check:
-        ok = s["0.4 recall"]["hit3"] >= BAR["hit3"] and s["0.4 recall"]["stale3"] <= BAR["stale3"]
-        print("\ncheck %s: hit@3 %.0f%% (bar %.0f%%), stale@3 %.0f%%" % (
-            "passed" if ok else "FAILED", 100 * s["0.4 recall"]["hit3"], 100 * BAR["hit3"], 100 * s["0.4 recall"]["stale3"]))
+        x = s["0.4 recall"]
+        ok = x["hit3"] >= BAR["hit3"] and x["stale3"] <= BAR["stale3"] and x["lost"] <= BAR["lost"]
+        print("\ncheck %s: hit@3 %.0f%% (bar %.0f%%), stale@3 %.0f%%, lost %.0f%%" % (
+            "passed" if ok else "FAILED", 100 * x["hit3"], 100 * BAR["hit3"], 100 * x["stale3"], 100 * x["lost"]))
         return 0 if ok else 1
     return 0
 

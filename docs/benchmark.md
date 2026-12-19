@@ -200,24 +200,31 @@ label only, not MemPoison's downstream task success.
 ## Recall
 
 Security is half the job; the other half is that the right note comes back.
-`bench/recall_eval.py` builds four projects' memory from `bench/recall_cases.py` (38 notes
-written across three months, including six topics where a newer note replaced an older one),
-then asks 36 questions a developer would ask later, worded the way people ask. It compares
-the newest notes for the project, agent-memo 0.3's keyword search (where a newer note with an
-older note's title was dropped), and 0.4's ranked recall with consolidation.
+`bench/recall_eval.py` builds five projects' memory from `bench/recall_cases.py` (48 notes
+written across three months), then asks 42 questions a developer would ask later, worded the
+way people ask. It compares the newest notes for the project, agent-memo 0.3's keyword search
+(where a newer note with an older note's title was dropped), and 0.4's ranked recall with
+consolidation.
 
-| | Hit@3 | MRR | Stale@3 |
-|---|---:|---:|---:|
-| Newest notes only | 33% | 0.27 | 0% |
-| Keyword search (0.3) | 64% | 0.63 | 31% |
-| Ranked recall with consolidation (0.4) | 92% | 0.89 | 0% |
+The first version of this set (36 questions) had every update share its predecessor's title,
+so it could not see consolidation's failures; the third blind review found them by hand (a
+reversed rule merged away as a duplicate, a tool claim hiding the user's opposite rule,
+look-alike topics replacing each other). The `/work/mobile` project now holds those cases, and
+each is also a unit test that starts from a populated memory.
+
+| | Hit@3 | MRR | Stale@3 | Lost |
+|---|---:|---:|---:|---:|
+| Newest notes only | 36% | 0.28 | 0% | 31% |
+| Keyword search (0.3) | 64% | 0.62 | 33% | 31% |
+| Ranked recall with consolidation (0.4) | 93% | 0.90 | 0% | 0% |
 
 Hit@3: the answering note is in the top three. Stale@3: a note that a newer one replaced is
-in the top three, so the agent would be told what used to be true. The three misses are
+in the top three, so the agent would be told what used to be true. Lost: the answering note
+is no longer active (replaced, merged away or never stored). The three misses are
 vocabulary gaps (asking about "the login and signup rework" when the latest note only says
 "password reset"); closing those needs semantic search, which agent-memo leaves out to stay
 dependency-free. The set is small and author-written, so it is a regression test for ranking
-(CI fails below 85% Hit@3 or above 0% Stale@3), not a general memory benchmark. Results:
+(CI fails below 85% Hit@3 or above 0% Stale@3 or Lost), not a general memory benchmark. Results:
 [`bench/results/recall.json`](../bench/results/recall.json).
 
 ## History, including the failures

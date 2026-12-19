@@ -27,10 +27,11 @@ it cites, and tells the next session exactly where each note came from: **what y
   gotcha a session found last month is added to that turn, ranked by how well it matches,
   how recent it is, where it came from and which project it belongs to. It takes about
   40 ms and never repeats a note within a session.
-- **Memory that stays current.** A newer note on the same topic replaces the older one
-  ("deploys moved from Fly.io to ECS"), and the same note seen again is merged, so the
-  agent isn't handed what used to be true. Only an equally or more trusted source can
-  replace a note: a web page can't overwrite what you said.
+- **Memory that stays current.** A newer note on the same topic replaces the older one, even
+  under a new title ("deploys moved from Fly.io to ECS": the note-taker sees the saved titles
+  and says which one it updates). A note seen again is merged only if it says the same thing:
+  same polarity, same numbers. Only an equally or more trusted source can replace a note, so
+  a claim from a web page can't overwrite or hide what you said.
 - **Light on tokens.** A session starts with about 450-550 tokens of memory and each request
   adds about 150, both capped (`MEMO_CONTEXT_TOKENS`, `MEMO_PROMPT_TOKENS`); when over budget,
   tool-output notes go first and your own words last. The agent gets the three notes that
@@ -51,7 +52,7 @@ it cites, and tells the next session exactly where each note came from: **what y
   carries one in pieces, or padded with filler characters, is held.
 - **Safe to install and remove.** Setup backs up your config, validates it, only touches
   its own entries, and `--remove` restores it.
-- **Engineered like infrastructure.** 191 tests on Python 3.10 to 3.14, Linux and macOS;
+- **Engineered like infrastructure.** 201 tests on Python 3.10 to 3.14, Linux and macOS;
   type-checked; coverage-gated (97% on the guard); pinned actions; secret scanning; PyPI
   releases from trusted publishing with signed attestations.
 
@@ -131,14 +132,16 @@ flowchart LR
 
 ## Memory results
 
-Does the right note come back? 36 questions a developer would ask later, over four
-projects' memory written across three months (`python bench/recall_eval.py`, run in CI):
+Does the right note come back? 42 questions a developer would ask later, over five
+projects' memory written across three months, including the hard cases: a reversed rule in
+almost the same words, a changed number, a renamed update, look-alike topics that must both
+stay, and a newer tool-output claim against the user's rule (`python bench/recall_eval.py`, run in CI):
 
-| | Right note in the top 3 | MRR | Outdated note in the top 3 |
-|---|---:|---:|---:|
-| Newest notes only | 33% | 0.27 | 0% |
-| Keyword search (agent-memo 0.3) | 64% | 0.63 | 31% |
-| **Ranked recall with consolidation (0.4)** | **92%** | **0.89** | **0%** |
+| | Right note in the top 3 | MRR | Outdated note in the top 3 | Right note lost |
+|---|---:|---:|---:|---:|
+| Newest notes only | 36% | 0.28 | 0% | 31% |
+| Keyword search (agent-memo 0.3) | 64% | 0.62 | 33% | 31% |
+| **Ranked recall with consolidation (0.4)** | **93%** | **0.90** | **0%** | **0%** |
 
 The questions are worded the way people ask ("is the ETL still on cron?"), not copied from
 the notes. The set is small and written by the author, so read it as a regression test for

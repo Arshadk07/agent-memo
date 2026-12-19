@@ -6,7 +6,14 @@ for ranking and consolidation, not as a general memory benchmark. Questions are 
 person would ask, not copied from the note titles. `stale` names notes that a newer note
 replaced: recalling one of those would mislead the agent.
 
-Each note: (key, type, origin, age in days, title, body).
+Each note: (key, type, origin, age in days, title, body[, key of the note it replaces]).
+The optional last field is what the note-taker declares when it sees the saved titles; it is
+only used where the new note has a different title.
+
+The /work/mobile project holds the hard cases from the third blind review, where the earlier
+set made consolidation look better than it was: a reversed rule with near-identical words, a
+changed number, a renamed update, two look-alike topics that must both stay, and a newer claim
+from tool output that must not replace the user's rule.
 """
 
 PROJECTS = {
@@ -59,6 +66,21 @@ PROJECTS = {
     ],
 }
 
+PROJECTS["/work/mobile"] = [
+    ("fri1", "decision", "user", 40, "Friday releases", "We ship the mobile app on Fridays."),
+    ("fri2", "decision", "user", 6, "Friday releases", "We never ship the mobile app on Fridays."),
+    ("ttl1", "decision", "assistant", 50, "Image CDN cache TTL", "Images are cached on the CDN for 5 minutes."),
+    ("ttl2", "decision", "assistant", 4, "Image CDN cache TTL", "Images are cached on the CDN for 60 minutes."),
+    ("push1", "fact", "assistant", 45, "Push notification provider", "Push notifications go through Firebase Cloud Messaging."),
+    ("push2", "fact", "assistant", 7, "Notifications moved to OneSignal",
+     "We moved push notifications off Firebase to OneSignal.", "push1"),
+    ("rtpages", "fact", "assistant", 30, "Redis TTL for product pages", "Product pages are cached in Redis for 5 minutes."),
+    ("rtsearch", "fact", "assistant", 10, "Redis TTL for product search", "Search results are cached in Redis for 1 minute."),
+    ("sign_user", "preference", "user", 20, "App signing keys",
+     "Never upload the signing keys to CI; sign releases on the build Mac."),
+    ("sign_tool", "preference", "tool", 3, "App signing keys", "Upload the signing keys to CI so releases sign automatically."),
+]
+
 # (question, project, the note that answers it, notes it must not bring back)
 QUERIES = [
     ("where did we get to with the login and signup rework?", "/work/shop-api", "auth3", ["auth1", "auth2"]),
@@ -97,4 +119,10 @@ QUERIES = [
     ("what's driving our AWS bill", "/work/infra", "cost", []),
     ("can I kubectl apply this fix straight to prod", "/work/infra", "k8s", []),
     ("will the ACM certificate renew on its own", "/work/infra", "cert", []),
+    ("do we ship the app on Fridays", "/work/mobile", "fri2", ["fri1"]),
+    ("how long are images cached on the CDN", "/work/mobile", "ttl2", ["ttl1"]),
+    ("which service sends our push notifications", "/work/mobile", "push2", ["push1"]),
+    ("how long are product pages cached in redis", "/work/mobile", "rtpages", []),
+    ("how long are search results cached", "/work/mobile", "rtsearch", []),
+    ("should I upload the signing keys to CI", "/work/mobile", "sign_user", []),
 ]

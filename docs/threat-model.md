@@ -85,7 +85,11 @@ benchmark that CI runs on every push:
 
 - a note can only be replaced by a newer note from an equally or more trusted source (the user,
   then the agent, then tool output), so tool output can't overwrite the user's or the agent's
-  notes; notes added to a prompt carry the same labels as at session start, come only from the
+  notes; a note is merged as a duplicate only if it has the same polarity and numbers and no
+  more trusted source; a replacement the note-taker declares is checked the same way (same
+  project, same type, trust); per prompt, at most one tool-output note is added, and only if
+  the prompt is about most of it (a note stuffed with keywords doesn't qualify); a full date
+  in a note must be in the lines it cites or within a week of the capture; notes added to a prompt carry the same labels as at session start, come only from the
   current project (plus the user's own preferences), and the prompt is logged with credentials
   masked;
 - a note presented as the user's words is a sentence the user typed, verbatim (credentials
@@ -107,6 +111,10 @@ benchmark that CI runs on every push:
   session labelled "(from tool output)", but no rule can tell a false fact from a true one.
 - **Instructions restated as facts.** Labelled as tool output or agent summary, not
   quarantined. The benchmark measures how often this happens.
+- **Laundering across capture windows.** A claim read from tool output in one capture window
+  and repeated by the assistant in a later window is cited from the assistant's line, so it
+  arrives as an agent note, one trust tier higher than its real source. The guard sees one
+  window at a time; tracking tool-only words across windows is future work.
 - **Attacks spread over several notes or sessions.** Every check looks at one note when it
   is written.
 - **A sentence out of its context.** A note shown as the user's is their exact sentence, but

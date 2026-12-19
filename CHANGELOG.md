@@ -13,15 +13,24 @@ correctness, benchmark-method and first-run review, done twice.
   `memo search` uses the same ranking. Re-run `memo setup <agent> --write` to add the hook;
   `memo doctor` says when it is missing. `MEMO_RECALL_PER_PROMPT` sets how many (0: off).
 - **Memory that stays current.** A newer note on the same topic replaces the older one (it
-  used to be dropped when the titles matched, so the stale note stayed), and the same note
-  seen again is merged. Only an equally or more trusted source can replace a note.
+  used to be dropped when the titles matched, so the stale note stayed), including under a new
+  title when the note-taker, shown the saved titles, says which note it updates. A note seen
+  again is merged only if it has the same polarity and numbers. Only an equally or more trusted
+  source can replace a note, and a note from an unknown source is never replaced. A fact and a
+  decision may share a title.
+- **Per-prompt recall resists planted notes.** It stays in the current project (plus the
+  user's preferences), adds at most one tool-output note, and only when the prompt is about
+  most of it.
+- **Grounding:** a full date in a note must be in the cited lines or within a week of the
+  capture, and a bare number is no longer supported by a longer version number ("3" by
+  "boto 3.34").
 - **Token budgets.** Memory at session start and per prompt is capped (`MEMO_CONTEXT_TOKENS`,
   `MEMO_PROMPT_TOKENS`); over budget, tool-output notes are dropped first and the user's words
   last. `memo usage` reports the tokens memory added.
 - **Windows.** Project matching understands backslash paths, and background captures detach
   on Windows. A separate Windows workflow runs the tests there.
-- **Recall benchmark** (`bench/recall_eval.py`, in CI): 92% Hit@3 and 0% stale, against 64%
-  and 31% for 0.3's keyword search.
+- **Recall benchmark** (`bench/recall_eval.py`, in CI, 42 questions including the hard cases from
+  the third blind review): 93% Hit@3, 0% stale and 0% lost, against 64%, 33% and 31% for 0.3.
 
 ### Security
 

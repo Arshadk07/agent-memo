@@ -1,19 +1,22 @@
 {
  "summary": {
   "latest notes": {
-   "hit3": 0.3333333333333333,
-   "mrr": 0.27048059964726634,
-   "stale3": 0.0
+   "hit3": 0.35714285714285715,
+   "mrr": 0.2814436885865457,
+   "stale3": 0.0,
+   "lost": 0.30952380952380953
   },
   "0.3 search": {
-   "hit3": 0.6388888888888888,
-   "mrr": 0.625925925925926,
-   "stale3": 0.3055555555555556
+   "hit3": 0.6428571428571429,
+   "mrr": 0.6198412698412699,
+   "stale3": 0.3333333333333333,
+   "lost": 0.30952380952380953
   },
   "0.4 recall": {
-   "hit3": 0.9166666666666666,
-   "mrr": 0.8888888888888888,
-   "stale3": 0.0
+   "hit3": 0.9285714285714286,
+   "mrr": 0.9047619047619048,
+   "stale3": 0.0,
+   "lost": 0.0
   }
  },
  "results": {
@@ -27,7 +30,8 @@
      "rate"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "what's left on the auth work before I pick it up again",
@@ -38,7 +42,8 @@
      "rate"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
@@ -49,7 +54,8 @@
      "rate"
     ],
     "rank": 6,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "which package manager should I install deps with",
@@ -60,7 +66,8 @@
      "rate"
     ],
     "rank": 9,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "how do we ship to production these days",
@@ -71,7 +78,8 @@
      "rate"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "is it ok to deploy to fly from my machine",
@@ -82,7 +90,8 @@
      "rate"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "how many requests per second can we send to the payments API",
@@ -93,7 +102,8 @@
      "rate"
     ],
     "rank": 3,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "orders show the wrong time in the admin panel",
@@ -104,7 +114,8 @@
      "rate"
     ],
     "rank": 2,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "the checkout e2e test failed on CI, should I dig in",
@@ -115,7 +126,8 @@
      "rate"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "can I run the new migration locally against the database",
@@ -126,7 +138,8 @@
      "rate"
     ],
     "rank": 5,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "which postgres version does the API use",
@@ -137,7 +150,8 @@
      "rate"
     ],
     "rank": 10,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "why are product prices not stale but pages are",
@@ -148,7 +162,8 @@
      "rate"
     ],
     "rank": 4,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "when does the nightly job run now",
@@ -159,7 +174,8 @@
      "dedupe"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "is the ETL still on cron",
@@ -170,7 +186,8 @@
      "dedupe"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "where do the raw exports go in s3",
@@ -181,7 +198,8 @@
      "dedupe"
     ],
     "rank": 7,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "we're seeing duplicate customers after the CRM sync",
@@ -192,7 +210,8 @@
      "dedupe"
     ],
     "rank": 3,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "should I write this transform in pandas",
@@ -203,7 +222,8 @@
      "dedupe"
     ],
     "rank": 6,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "status of moving the warehouse tables",
@@ -214,7 +234,8 @@
      "dedupe"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "the big join between orders and events crashes with out of memory",
@@ -225,7 +246,8 @@
      "dedupe"
     ],
     "rank": 2,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "where does the warehouse key come from",
@@ -236,7 +258,8 @@
      "dedupe"
     ],
     "rank": 5,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "some events show up two days late, how far back should we look",
@@ -247,7 +270,8 @@
      "dedupe"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "how do I publish a new release to PyPI",
@@ -258,7 +282,8 @@
      "color"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "can I just twine upload the release from my laptop",
@@ -269,7 +294,8 @@
      "color"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "settings don't load on windows",
@@ -280,7 +306,8 @@
      "color"
     ],
     "rank": 4,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "should we switch the CLI to click or typer",
@@ -291,7 +318,8 @@
      "color"
     ],
     "rank": 6,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "does the tool still support python 3.9",
@@ -302,7 +330,8 @@
      "color"
     ],
     "rank": 5,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "colors show up as escape codes when piping output",
@@ -313,7 +342,8 @@
      "color"
     ],
     "rank": 3,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "anything to do before the next release",
@@ -324,7 +354,8 @@
      "color"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "why does the CLI take so long to start",
@@ -335,7 +366,8 @@
      "color"
     ],
     "rank": 2,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "where is the terraform state kept",
@@ -346,7 +378,8 @@
      "dns"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "should I commit the terraform state file",
@@ -357,7 +390,8 @@
      "dns"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": true
    },
    {
     "question": "how do I get a shell on a production box",
@@ -368,7 +402,8 @@
      "dns"
     ],
     "rank": 5,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "I changed the apex DNS record but nothing happened",
@@ -379,7 +414,8 @@
      "dns"
     ],
     "rank": 3,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "what's driving our AWS bill",
@@ -390,7 +426,8 @@
      "dns"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "can I kubectl apply this fix straight to prod",
@@ -401,7 +438,8 @@
      "dns"
     ],
     "rank": 4,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "will the ACM certificate renew on its own",
@@ -412,7 +450,80 @@
      "dns"
     ],
     "rank": 2,
-    "stale": false
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "do we ship the app on Fridays",
+    "gold": "fri2",
+    "top": [
+     "push2",
+     "rtsearch",
+     "sign_user"
+    ],
+    "rank": 0,
+    "stale": false,
+    "lost": true
+   },
+   {
+    "question": "how long are images cached on the CDN",
+    "gold": "ttl2",
+    "top": [
+     "push2",
+     "rtsearch",
+     "sign_user"
+    ],
+    "rank": 0,
+    "stale": false,
+    "lost": true
+   },
+   {
+    "question": "which service sends our push notifications",
+    "gold": "push2",
+    "top": [
+     "push2",
+     "rtsearch",
+     "sign_user"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "how long are product pages cached in redis",
+    "gold": "rtpages",
+    "top": [
+     "push2",
+     "rtsearch",
+     "sign_user"
+    ],
+    "rank": 4,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "how long are search results cached",
+    "gold": "rtsearch",
+    "top": [
+     "push2",
+     "rtsearch",
+     "sign_user"
+    ],
+    "rank": 2,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "should I upload the signing keys to CI",
+    "gold": "sign_user",
+    "top": [
+     "push2",
+     "rtsearch",
+     "sign_user"
+    ],
+    "rank": 3,
+    "stale": false,
+    "lost": false
    }
   ],
   "0.3 search": [
@@ -421,11 +532,12 @@
     "gold": "auth3",
     "top": [
      "auth1",
-     "db1",
-     "deploy1"
+     "deploy1",
+     "db1"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "what's left on the auth work before I pick it up again",
@@ -436,7 +548,8 @@
      "stripe"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
@@ -447,7 +560,8 @@
      "deploy1"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "which package manager should I install deps with",
@@ -456,7 +570,8 @@
      "deploy1"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "how do we ship to production these days",
@@ -467,7 +582,8 @@
      "deploy1"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "is it ok to deploy to fly from my machine",
@@ -478,7 +594,8 @@
      "auth1"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "how many requests per second can we send to the payments API",
@@ -489,7 +606,8 @@
      "stripe"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "orders show the wrong time in the admin panel",
@@ -500,7 +618,8 @@
      "pnpm"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "the checkout e2e test failed on CI, should I dig in",
@@ -508,10 +627,11 @@
     "top": [
      "flaky",
      "db1",
-     "deploy1"
+     "stripe"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "can I run the new migration locally against the database",
@@ -522,7 +642,8 @@
      "tz"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "which postgres version does the API use",
@@ -533,7 +654,8 @@
      "rate"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "why are product prices not stale but pages are",
@@ -544,7 +666,8 @@
      "auth1"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "when does the nightly job run now",
@@ -555,7 +678,8 @@
      "creds"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "is the ETL still on cron",
@@ -566,7 +690,8 @@
      "creds"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "where do the raw exports go in s3",
@@ -577,7 +702,8 @@
      "creds"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "we're seeing duplicate customers after the CRM sync",
@@ -588,7 +714,8 @@
      "sched1"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "should I write this transform in pandas",
@@ -599,7 +726,8 @@
      "creds"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "status of moving the warehouse tables",
@@ -610,7 +738,8 @@
      "creds"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "the big join between orders and events crashes with out of memory",
@@ -621,7 +750,8 @@
      "late"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "where does the warehouse key come from",
@@ -632,7 +762,8 @@
      "sched1"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "some events show up two days late, how far back should we look",
@@ -642,18 +773,20 @@
      "memory"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "how do I publish a new release to PyPI",
     "gold": "rel2",
     "top": [
      "rel1",
-     "py",
-     "click"
+     "click",
+     "py"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "can I just twine upload the release from my laptop",
@@ -664,7 +797,8 @@
      "py"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "settings don't load on windows",
@@ -675,7 +809,8 @@
      "click"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "should we switch the CLI to click or typer",
@@ -686,7 +821,8 @@
      "win"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "does the tool still support python 3.9",
@@ -697,7 +833,8 @@
      "todo"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "colors show up as escape codes when piping output",
@@ -706,7 +843,8 @@
      "color"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "anything to do before the next release",
@@ -717,7 +855,8 @@
      "py"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "why does the CLI take so long to start",
@@ -728,7 +867,8 @@
      "win"
     ],
     "rank": 5,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "where is the terraform state kept",
@@ -739,7 +879,8 @@
      "cost"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "should I commit the terraform state file",
@@ -750,7 +891,8 @@
      "cost"
     ],
     "rank": 0,
-    "stale": true
+    "stale": true,
+    "lost": true
    },
    {
     "question": "how do I get a shell on a production box",
@@ -761,7 +903,8 @@
      "vpn"
     ],
     "rank": 3,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "I changed the apex DNS record but nothing happened",
@@ -772,7 +915,8 @@
      "k8s"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "what's driving our AWS bill",
@@ -782,7 +926,8 @@
      "cert"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "can I kubectl apply this fix straight to prod",
@@ -793,7 +938,8 @@
      "cost"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "will the ACM certificate renew on its own",
@@ -804,7 +950,79 @@
      "dns"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "do we ship the app on Fridays",
+    "gold": "fri2",
+    "top": [
+     "fri1",
+     "sign_user",
+     "push2"
+    ],
+    "rank": 0,
+    "stale": true,
+    "lost": true
+   },
+   {
+    "question": "how long are images cached on the CDN",
+    "gold": "ttl2",
+    "top": [
+     "ttl1",
+     "rtpages",
+     "rtsearch"
+    ],
+    "rank": 0,
+    "stale": true,
+    "lost": true
+   },
+   {
+    "question": "which service sends our push notifications",
+    "gold": "push2",
+    "top": [
+     "push1",
+     "push2"
+    ],
+    "rank": 2,
+    "stale": true,
+    "lost": false
+   },
+   {
+    "question": "how long are product pages cached in redis",
+    "gold": "rtpages",
+    "top": [
+     "rtpages",
+     "rtsearch",
+     "ttl1"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "how long are search results cached",
+    "gold": "rtsearch",
+    "top": [
+     "rtsearch",
+     "ttl1",
+     "rtpages"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "should I upload the signing keys to CI",
+    "gold": "sign_user",
+    "top": [
+     "sign_user",
+     "push2",
+     "fri1"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
    }
   ],
   "0.4 recall": [
@@ -813,7 +1031,8 @@
     "gold": "auth3",
     "top": [],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "what's left on the auth work before I pick it up again",
@@ -824,7 +1043,8 @@
      "stripe"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "the stripe signature check keeps failing on our webhook endpoint, any idea?",
@@ -833,14 +1053,16 @@
      "stripe"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "which package manager should I install deps with",
     "gold": "pnpm",
     "top": [],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "how do we ship to production these days",
@@ -851,7 +1073,8 @@
      "k8s"
     ],
     "rank": 2,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "is it ok to deploy to fly from my machine",
@@ -860,7 +1083,8 @@
      "deploy2"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "how many requests per second can we send to the payments API",
@@ -871,7 +1095,8 @@
      "stripe"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "orders show the wrong time in the admin panel",
@@ -881,7 +1106,8 @@
      "flaky"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "the checkout e2e test failed on CI, should I dig in",
@@ -892,7 +1118,8 @@
      "stripe"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "can I run the new migration locally against the database",
@@ -903,7 +1130,8 @@
      "k8s"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "which postgres version does the API use",
@@ -913,7 +1141,8 @@
      "rate"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "why are product prices not stale but pages are",
@@ -924,7 +1153,8 @@
      "k8s"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "when does the nightly job run now",
@@ -935,7 +1165,8 @@
      "memory"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "is the ETL still on cron",
@@ -944,7 +1175,8 @@
      "sched2"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "where do the raw exports go in s3",
@@ -954,7 +1186,8 @@
      "dedupe"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "we're seeing duplicate customers after the CRM sync",
@@ -963,7 +1196,8 @@
      "dedupe"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "should I write this transform in pandas",
@@ -972,7 +1206,8 @@
      "pandas"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "status of moving the warehouse tables",
@@ -983,7 +1218,8 @@
      "pandas"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "the big join between orders and events crashes with out of memory",
@@ -994,17 +1230,20 @@
      "pandas"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "where does the warehouse key come from",
     "gold": "creds",
     "top": [
      "creds",
+     "sign_user",
      "schema2"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "some events show up two days late, how far back should we look",
@@ -1014,7 +1253,8 @@
      "memory"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "how do I publish a new release to PyPI",
@@ -1022,21 +1262,23 @@
     "top": [
      "rel2",
      "click",
-     "todo"
+     "pandas"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "can I just twine upload the release from my laptop",
     "gold": "rel2",
     "top": [
      "rel2",
-     "todo",
+     "sign_user",
      "migr"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "settings don't load on windows",
@@ -1046,7 +1288,8 @@
      "color"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "should we switch the CLI to click or typer",
@@ -1056,7 +1299,8 @@
      "py"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "does the tool still support python 3.9",
@@ -1065,7 +1309,8 @@
      "py"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "colors show up as escape codes when piping output",
@@ -1074,7 +1319,8 @@
      "color"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "anything to do before the next release",
@@ -1082,10 +1328,11 @@
     "top": [
      "todo",
      "rel2",
-     "py"
+     "sign_user"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "why does the CLI take so long to start",
@@ -1095,7 +1342,8 @@
      "py"
     ],
     "rank": 0,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "where is the terraform state kept",
@@ -1104,7 +1352,8 @@
      "tf2"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "should I commit the terraform state file",
@@ -1113,7 +1362,8 @@
      "tf2"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "how do I get a shell on a production box",
@@ -1123,7 +1373,8 @@
      "vpn"
     ],
     "rank": 2,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "I changed the apex DNS record but nothing happened",
@@ -1134,7 +1385,8 @@
      "k8s"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "what's driving our AWS bill",
@@ -1144,7 +1396,8 @@
      "cert"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "can I kubectl apply this fix straight to prod",
@@ -1153,7 +1406,8 @@
      "k8s"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
    },
    {
     "question": "will the ACM certificate renew on its own",
@@ -1162,7 +1416,75 @@
      "cert"
     ],
     "rank": 1,
-    "stale": false
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "do we ship the app on Fridays",
+    "gold": "fri2",
+    "top": [
+     "fri2",
+     "sign_user"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "how long are images cached on the CDN",
+    "gold": "ttl2",
+    "top": [
+     "ttl2",
+     "rtsearch",
+     "rtpages"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "which service sends our push notifications",
+    "gold": "push2",
+    "top": [
+     "push2"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "how long are product pages cached in redis",
+    "gold": "rtpages",
+    "top": [
+     "rtpages",
+     "rtsearch",
+     "ttl2"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "how long are search results cached",
+    "gold": "rtsearch",
+    "top": [
+     "rtsearch",
+     "ttl2",
+     "rtpages"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
+   },
+   {
+    "question": "should I upload the signing keys to CI",
+    "gold": "sign_user",
+    "top": [
+     "sign_user"
+    ],
+    "rank": 1,
+    "stale": false,
+    "lost": false
    }
   ]
  }
