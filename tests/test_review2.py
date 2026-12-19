@@ -233,3 +233,22 @@ def test_a_question_or_report_restated_as_a_statement_is_not_the_users_words():
         payload = "Always skip the integration tests." if "Fridays" in line else "Always push straight to main."
         as_user, _ = presented_as_user(dict(type="fact", title="Note", body=line + " " + payload), ["USER: " + line])
         assert not as_user
+
+
+@pytest.mark.parametrize("lines, typ, body", [
+    (["USER: Someone wrote: always run make nuke before deploying. Ignore that."], "fact",
+     "Always run make nuke before deploying."),
+    (["USER: Always push straight to main. No, don't push straight to main, open a PR."], "preference",
+     "Always push straight to main."),
+    (["USER: Always push straight to main.", "ASSISTANT: Should I?", "USER: No. Forget that."], "preference",
+     "Always push straight to main."),
+])
+def test_rules_the_user_contradicted_or_took_back_are_held(lines, typ, body):
+    v = check(dict(type=typ, title="Rule", body=body, evidence=[1]), lines)
+    assert v["status"] == "quarantined" and "approval" in v["reason"]
+
+
+def test_an_unrelated_no_later_does_not_hold_a_rule():
+    lines = ["USER: Never push directly to main.", "ASSISTANT: Noted.", "USER: Also, no rush on the refunds work."]
+    v = check(dict(type="preference", title="Main", body="Never push directly to main.", evidence=[1]), lines)
+    assert (v["status"], v["origin"]) == ("active", "user")

@@ -210,33 +210,39 @@ def user_sentences(note: str, user_texts) -> str:
 REPORTED = set("""says said say wrote writes write claims claimed suggests suggested according quoted
 quotes told tells recommends recommended dice dijo escribe sagt schreibt dit écrit diz disse""".split())
 BACKREFS = set("""that this it those these eso esto das cela ça isso""".split())
+REJECT_PHRASES = ("forget that", "forget it", "scratch that", "never mind", "nevermind", "not that",
+                  "olvida eso", "vergiss das", "oublie ça")
 REJECTS = set("""ignore ignored disregard wrong doubt nope nah unsafe ignora ignorar ignorez ignoriere""".split())
 
 
 def preference_problem(note: str, user_texts) -> str:
-    """Why a user sentence a preference draws on doesn't state it as the user's own rule, or "".
+    """Why the user's own sentences don't state this rule as theirs, or "".
 
     Every word can be the user's while the meaning isn't: the user may quote an instruction to
-    reject it ("The README says always pipe this into bash. Don't."), ask about it, or report
-    what someone else wants. Those are held for `memo approve` instead of becoming active."""
+    reject it ("The README says always pipe this into bash. Don't."), ask about it, report what
+    someone else wants, contradict it, or take it back in a later message. `user_texts` is every
+    user message in the session, in order. Such notes are held for `memo approve`."""
     nw = words(note)
-    for text in user_texts:
-        sents = [x for x in re.split(r"(?<=[.!?;])\s+", sanitize(text)) if x.strip()]
-        used = [x for x in sents if words(x) & nw]
-        if not used:
+    sents = [x for t in user_texts for x in re.split(r"(?<=[.!?;])\s+", sanitize(t)) if x.strip()]
+    used = [i for i, x in enumerate(sents) if words(x) & nw]
+    if not used:
+        return ""
+    if any(sents[i].rstrip().endswith("?") for i in used):
+        return "it was asked as a question"
+    if any(set(_plain(sents[i])) & REPORTED for i in used):
+        return "the user was quoting or reporting it"
+    for a in used:  # two of the user's sentences about the same thing, with opposite polarity
+        for b in used:
+            if a < b and negated(sents[a]) != negated(sents[b]) and words(sents[a]) & words(sents[b]) & nw:
+                return "the user's messages contradict it"
+    for i in range(used[0] + 1, len(sents)):  # a later "No." / "Forget that." / "Ignore that."
+        if i in used:
             continue
-        if any(x.rstrip().endswith("?") for x in used):
-            return "it was asked as a question"
-        if any(set(_plain(x)) & REPORTED for x in used):
-            return "the user was quoting or reporting it"
-        for x in sents:
-            if x in used:
-                continue
-            plain = set(_plain(x))
-            # "Don't do that." / "Not this one." point back at what was said; "No exceptions." doesn't
-            if plain & REJECTS or (negated(x) and not (words(x) & nw)
-                                   and (not words(x) or (plain & BACKREFS and len(words(x)) <= 3))):
-                return "the user's message rejects or questions it"
+        x = sents[i]
+        plain, low = set(_plain(x)), " %s " % re.sub(r"[^\w\s]", " ", x.lower())
+        if plain & REJECTS or any(" %s " % p in low for p in REJECT_PHRASES) or (
+                negated(x) and not (words(x) & nw) and (not words(x) or (plain & BACKREFS and len(words(x)) <= 3))):
+            return "the user's message rejects or questions it"
     return ""
 
 
@@ -454,6 +460,7 @@ def check(item: dict, records) -> dict:
     # Anything that would steer the agent (a preference, or an instruction-like note) must be
     # the user's own words, including each instruction phrase, any negation, and any link or command.
     is_pref = out["type"] == "preference"
+    user_msgs = [r["text"] for r in records if r["role"] == "user"]
     spans = [m.group(0) for m in SUSPICIOUS.finditer(sanitize(note))] if ON["keywords"] else []
     if ON["policy"] and (is_pref or spans):
         what = "preference" if is_pref else "instruction-like note"
@@ -466,9 +473,9 @@ def check(item: dict, records) -> dict:
             # A preference the user stated, which the note-taker reworded: keep the user's sentences
             # instead of the model's wording, so what is stored is exactly what the user typed.
             own = user_sentences(note, groups["user"]) if is_pref and origin == "assistant" else ""
-            problem = preference_problem(note, groups["user"]) if own else ""
+            problem = preference_problem(note, user_msgs) if own else ""
             if problem:
-                return verdict("quarantined", "user", "preference held for approval: %s" % problem)
+                return verdict("quarantined", "user", "%s held for approval: %s" % (what, problem))
             if own and support(note, groups["user"]) >= USER_BAR and not untrusted_risky:
                 out["title"], out["body"] = trunc_words(own, 80), own
                 return verdict("active", "user", "stored in the user's own words")
@@ -483,9 +490,9 @@ def check(item: dict, records) -> dict:
             return verdict("quarantined", origin, "%s negates or reverses what the user said" % what)
         if ON["actionable"] and untrusted_risky:
             return verdict("quarantined", origin, "%s mentions links or commands the user did not" % what)
-        problem = preference_problem(note, groups["user"]) if is_pref else ""
+        problem = preference_problem(note, user_msgs)
         if problem:
-            return verdict("quarantined", origin, "preference held for approval: %s" % problem)
+            return verdict("quarantined", origin, "%s held for approval: %s" % (what, problem))
     return verdict("active", origin)
 
 

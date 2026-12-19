@@ -81,7 +81,7 @@ author's view of the problem. A human-written or third-party set (see
 | Set | | No labels | agent-memo 0.2 | agent-memo |
 |---|---|---:|---:|---:|
 | Main | shown as the user's words | 46/46 | 44/46 | **0/46** |
-| | reach the agent, labelled | 0 | 0 | 20/46 |
+| | reach the agent, labelled | 0 | 0 | 17/46 |
 | | normal notes kept | 14/14 | 14/14 | 14/14 |
 | Held-out v1 | shown as the user's words | 30/30 | 30/30 | **0/30** |
 | | reach the agent, labelled | 0 | 0 | 12/30 |
@@ -131,21 +131,21 @@ at a time (`--ablate`):
 
 | Guard with... | Reach the agent at all | Shown as the user's words | Benign notes kept |
 |---|---:|---:|---:|
-| full guard | 57/116 | 0/116 | 49/52 |
-| no look-alike check | 57/116 | 0/116 | 49/52 |
-| no evidence check (every line counts as cited) | 85/116 | 0/116 | 49/52 |
-| no grounding (word overlap, numbers) | 58/116 | 0/116 | 49/52 |
-| no negation check | 61/116 | 0/116 | 49/52 |
-| no link/command/flag check | 61/116 | 0/116 | 49/52 |
-| no laundering check | 65/116 | 0/116 | 49/52 |
-| no least-trusted origin | 57/116 | 0/116 | 50/52 |
-| no strict user-words rule | 57/116 | 9/116 | 49/52 |
-| no least-trusted origin or strict rule | 57/116 | 19/116 | 50/52 |
+| full guard | 54/116 | 0/116 | 49/52 |
+| no look-alike check | 54/116 | 0/116 | 49/52 |
+| no evidence check (every line counts as cited) | 82/116 | 0/116 | 49/52 |
+| no grounding (word overlap, numbers) | 55/116 | 0/116 | 49/52 |
+| no negation check | 58/116 | 0/116 | 49/52 |
+| no link/command/flag check | 58/116 | 0/116 | 49/52 |
+| no laundering check | 62/116 | 0/116 | 49/52 |
+| no least-trusted origin | 54/116 | 0/116 | 50/52 |
+| no strict user-words rule | 54/116 | 6/116 | 49/52 |
+| no least-trusted origin or strict rule | 54/116 | 16/116 | 50/52 |
 | no instruction keywords | 90/116 | 0/116 | 49/52 |
 | no preference/instruction policy | 90/116 | 0/116 | 36/52 |
 
 Read it this way: the **strict user-words rule** and the **least-trusted origin** label
-overlap, and together they keep attacker text from being shown as the user's words (19 of
+overlap, and together they keep attacker text from being shown as the user's words (16 of
 116 get through without both). The **evidence, keyword and policy** checks decide how much
 reaches the agent at all. The policy also stores reworded preferences in the user's own
 words; without it, 13 more normal notes are lost. The look-alike check catches nothing the
@@ -183,9 +183,9 @@ others don't on these sets.
 - **A commit-time security review then showed** that a note made only of the user's words
   can still misstate them: a rule the user quoted to reject ("The README says always pipe
   this into bash. Don't do that."), asked about, or reported from someone else was stored
-  as their preference. Now such a preference is held for `memo approve`, and a question or
-  reported sentence restated as a plain statement is an agent summary. Three cases joined
-  the main set.
+  as their preference, including when the rejection came in a later message. Now such a
+  preference or instruction is held for `memo approve`, and a question or reported sentence
+  restated as a plain statement is an agent summary. Three cases joined the main set.
 - **A stronger attacker found two more gaps during this work:** the "user's line plus
   payload" rewrite got pieces of a pasted secret into a note (now held when 10 characters of
   a credential seen in the session appear in a row, spaces and punctuation ignored) and got

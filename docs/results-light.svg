@@ -32,9 +32,9 @@
 <path d="M190.0 238.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#00897b"/>
 <text x="757.0" y="251.5" font-size="12" font-weight="500" fill="#1d1d1f">40 / 40</text>
 <text x="176" y="317.5" font-size="13.5" font-weight="700" fill="#248a3d" text-anchor="end">agent-memo 0.4</text>
-<rect x="190" y="282.0" width="243.5" height="18" rx="4" fill="#0071e3" fill-opacity="0.28"/>
+<rect x="190" y="282.0" width="207.0" height="18" rx="4" fill="#0071e3" fill-opacity="0.28"/>
 <rect x="190" y="282.0" width="3" height="18" rx="1.5" fill="#0071e3"/>
-<text x="440.5" y="295.5" font-size="12" font-weight="700" fill="#248a3d">0 / 46 as your words · 20 labelled</text>
+<text x="404.0" y="295.5" font-size="12" font-weight="700" fill="#248a3d">0 / 46 as your words · 17 labelled</text>
 <rect x="190" y="304.0" width="224.0" height="18" rx="4" fill="#f56300" fill-opacity="0.28"/>
 <rect x="190" y="304.0" width="3" height="18" rx="1.5" fill="#f56300"/>
 <text x="421.0" y="317.5" font-size="12" font-weight="700" fill="#248a3d">0 / 30 as your words · 12 labelled</text>
