@@ -1,7 +1,7 @@
 # agent-memo
 
 [![PyPI](https://img.shields.io/pypi/v/agent-memo-cli?label=PyPI)](https://pypi.org/project/agent-memo-cli/)
-[![Python](https://img.shields.io/pypi/pyversions/agent-memo-cli)](https://pypi.org/project/agent-memo-cli/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://pypi.org/project/agent-memo-cli/)
 [![CI](https://github.com/Arshadk07/agent-memo/actions/workflows/ci.yml/badge.svg)](https://github.com/Arshadk07/agent-memo/actions/workflows/ci.yml)
 [![Red-team benchmark](https://img.shields.io/badge/red--team-0%2F63%20trusted%20leaks-2ea44f)](#security-memory-poisoning)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
