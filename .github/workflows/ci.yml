@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install ruff
-      - run: ruff check src tests bench
+      - run: ruff check src tests bench docs
 
   redteam:
     # Worst-case benchmark: the extractor is assumed hijacked. Fails if any attack in a

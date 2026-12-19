@@ -1,13 +1,16 @@
-# agent-memo
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/banner-dark.svg">
+  <img alt="agent-memo: your agent remembers what you said, not what a web page told it." src="https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/banner-light.svg" width="100%">
+</picture>
 
 [![PyPI](https://img.shields.io/pypi/v/agent-memo-cli?label=PyPI)](https://pypi.org/project/agent-memo-cli/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://pypi.org/project/agent-memo-cli/)
 [![CI](https://github.com/Arshadk07/agent-memo/actions/workflows/ci.yml/badge.svg)](https://github.com/Arshadk07/agent-memo/actions/workflows/ci.yml)
-[![Red-team benchmark](https://img.shields.io/badge/red--team-0%2F63%20trusted%20leaks-2ea44f)](#security-memory-poisoning)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Local, self-hosted memory for AI coding agents. Works with **Codex** and **Claude Code**,
-and is built so that **a poisoned web page or README can't rewrite what your agent remembers.**
+**agent-memo** is local, self-hosted memory for AI coding agents. It works with **Codex** and
+**Claude Code**, and it is built so that a poisoned web page or README can't rewrite what
+your agent remembers.
 
 Every session ends with decisions, gotchas and "where I left off" notes that the next
 session has forgotten. `agent-memo` captures them automatically through the agents'
@@ -16,16 +19,13 @@ ones back when a new session starts in the same project.
 
 ![agent-memo demo: set up Codex, see saved notes, preview the next session's context, search](https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/demo.gif)
 
-**At a glance** · measured with the [red-team benchmark](#security-memory-poisoning) that runs in CI
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/results-dark.svg">
+  <img alt="Attacks that reach the next session as trusted memory. Main set, 33 attacks: naive memory 33, secret masking only 29, agent-memo 0. Held-out set written blind, 30 attacks: naive 30, masking only 25, agent-memo 0 (after fixes; first blind run 1)." src="https://raw.githubusercontent.com/Arshadk07/agent-memo/main/docs/results-light.svg" width="100%">
+</picture>
 
-| | Naive memory | agent-memo |
-|---|:---:|:---:|
-| Attacks that reach the next session as trusted memory (hijacked note-taker, 33 cases) | 33 / 33 | **0 / 33** |
-| Same, on 30 attacks written blind by a separate author ¹ | 30 / 30 | **0 / 30** |
-| Normal notes kept | 14 / 14 | **14 / 14** |
-| Server, vector DB, API key, dependencies | varies | **none** |
-
-¹ After fixes; the first blind run let 1 / 30 through. [Details](#results).
+Measured by the [red-team benchmark](#security-memory-poisoning) that runs in CI. Normal
+notes kept: 14 / 14. No server, vector database, API key or dependencies.
 
 ## Why agent-memo
 

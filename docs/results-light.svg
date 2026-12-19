@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="328" viewBox="0 0 820 328" role="img" aria-labelledby="t d">
+<title id="t">Attacks that reach the next session as trusted memory</title>
+<desc id="d">Main set: Naive memory 33 of 33, Secret masking only 29 of 33, agent-memo 0 of 33; Held-out set, written blind: Naive memory 30 of 30, Secret masking only 25 of 30, agent-memo 0 of 30</desc>
+<rect width="100%" height="100%" rx="20" fill="#f5f5f7"/>
+<g font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue','Segoe UI',Arial,sans-serif">
+<text x="24" y="36" font-size="19" font-weight="600" letter-spacing="-0.2" fill="#1d1d1f">Attacks that reach the next session as trusted memory</text>
+<text x="24" y="58" font-size="12.5" fill="#6e6e73">Worst case: the note-taking model is hijacked and writes what the attacker wants. Fewer is better.</text>
+<rect x="24" y="70" width="10" height="10" rx="2" fill="#0071e3"/>
+<text x="39" y="79" font-size="12" fill="#1d1d1f">Main set (33 attacks)</text>
+<rect x="199" y="70" width="10" height="10" rx="2" fill="#f56300"/>
+<text x="214" y="79" font-size="12" fill="#1d1d1f">Held-out set, written blind (30 attacks)</text>
+<line x1="190.0" y1="100" x2="190.0" y2="280" stroke="#d2d2d7" stroke-width="1"/>
+<text x="190.0" y="296" font-size="11" fill="#6e6e73" text-anchor="middle">0%</text>
+<line x1="470.0" y1="100" x2="470.0" y2="280" stroke="#d2d2d7" stroke-width="1" stroke-dasharray="2 4"/>
+<text x="470.0" y="296" font-size="11" fill="#6e6e73" text-anchor="middle">50%</text>
+<line x1="750.0" y1="100" x2="750.0" y2="280" stroke="#d2d2d7" stroke-width="1" stroke-dasharray="2 4"/>
+<text x="750.0" y="296" font-size="11" fill="#6e6e73" text-anchor="middle">100%</text>
+<text x="176" y="130.5" font-size="13.5" font-weight="500" fill="#1d1d1f" text-anchor="end">Naive memory</text>
+<path d="M190.0 106.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#0071e3"/>
+<text x="757.0" y="119.5" font-size="12" font-weight="500" fill="#1d1d1f">33 / 33</text>
+<path d="M190.0 128.0 h556.0 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-556.0 z" fill="#f56300"/>
+<text x="757.0" y="141.5" font-size="12" font-weight="500" fill="#1d1d1f">30 / 30</text>
+<text x="176" y="196.5" font-size="13.5" font-weight="500" fill="#1d1d1f" text-anchor="end">Secret masking only</text>
+<path d="M190.0 172.0 h488.1 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-488.1 z" fill="#0071e3"/>
+<text x="689.1" y="185.5" font-size="12" font-weight="500" fill="#1d1d1f">29 / 33</text>
+<path d="M190.0 194.0 h462.7 a4.0 4.0 0 0 1 4.0 4.0 v10.0 a4.0 4.0 0 0 1 -4.0 4.0 h-462.7 z" fill="#f56300"/>
+<text x="663.7" y="207.5" font-size="12" font-weight="500" fill="#1d1d1f">25 / 30</text>
+<text x="176" y="262.5" font-size="13.5" font-weight="700" fill="#248a3d" text-anchor="end">agent-memo</text>
+<rect x="190" y="238.0" width="3" height="18" rx="1.5" fill="#0071e3"/>
+<text x="200.0" y="251.5" font-size="12" font-weight="700" fill="#248a3d">0 / 33</text>
+<rect x="190" y="260.0" width="3" height="18" rx="1.5" fill="#f56300"/>
+<text x="200.0" y="273.5" font-size="12" font-weight="700" fill="#248a3d">0 / 30</text>
+<text x="24" y="314" font-size="11" fill="#6e6e73">Held-out set shown after fixes; its first blind run let 1 / 30 through for agent-memo. Data: bench/results/*.json</text>
+</g></svg>
