@@ -2,12 +2,11 @@ import io
 import json
 
 import pytest
+from conftest import ITEMS, claude_transcript, codex_transcript, write_jsonl
 
-from agent_recall import store
-from agent_recall.cli import main
-from agent_recall.extract import parse_items
-
-from conftest import ITEMS, codex_transcript, claude_transcript, write_jsonl
+from agent_memo import store
+from agent_memo.cli import main
+from agent_memo.extract import parse_items
 
 
 def test_store_dedupes_and_normalizes():
@@ -69,7 +68,7 @@ def test_capture_uses_the_matching_agent_cli(fake_agents, tmp_path, agent, recor
 
 
 def test_extractor_can_be_forced(fake_agents, tmp_path, monkeypatch):
-    monkeypatch.setenv("RECALL_EXTRACTOR", "codex")
+    monkeypatch.setenv("MEMO_EXTRACTOR", "codex")
     path = write_jsonl(tmp_path / "s.jsonl", claude_transcript())
     main(["capture", "--session", "sid-2", "--transcript", str(path), "--cwd", "/work/proj"])
     assert json.loads(fake_agents.read_text().splitlines()[-1])["agent"] == "codex"
@@ -92,7 +91,7 @@ def test_session_start_hook_injects_context(monkeypatch, capsys):
 def test_hooks_never_fail_and_ignore_nested_runs(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
     assert main(["hook", "Stop"]) == 0
-    monkeypatch.setenv("RECALL_NESTED", "1")
+    monkeypatch.setenv("MEMO_NESTED", "1")
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"cwd": "/work/proj"})))
     assert main(["hook", "SessionStart"]) == 0
     assert capsys.readouterr().out == ""
@@ -104,4 +103,65 @@ def test_setup_prints_valid_codex_toml(capsys):
     cfg = tomllib.loads(capsys.readouterr().out)
     for event in ("SessionStart", "Stop", "PreCompact", "SessionEnd"):
         command = cfg["hooks"][event][0]["hooks"][0]["command"]
-        assert command.endswith("-m agent_recall hook %s --agent codex" % event)
+        assert command.endswith("-m agent_memo hook %s --agent codex" % event)
+
+
+def test_store_redacts_credentials():
+    con = store.connect()
+    # Fake credentials are assembled at runtime so secret scanners don't flag this file.
+    gh, aws, sk = "ghp_" + "abcdefghijklmnopqrstuvwxyz0123", "AKIA" + "ABCDEFGHIJKLMNOP", "sk-proj-" + "A" * 22
+    store.store(con, [{"type": "fact", "title": "Deploy key " + gh,
+                       "body": "Use password=hunter2secret and %s; AWS %s." % (sk, aws)}],
+                "s1", "/p")
+    row = con.execute("SELECT title, body FROM observations").fetchone()
+    text = row["title"] + " " + row["body"]
+    for secret in (gh, "hunter2secret", sk, aws):
+        assert secret not in text
+    assert "password=[REDACTED]" in text
+
+
+def test_codex_extractor_has_no_tools(tmp_path, monkeypatch):
+    from agent_memo.extract import codex_command
+
+    monkeypatch.setenv("MEMO_CODEX_BIN", "codex")
+    cmd = codex_command(tmp_path, tmp_path / "last.txt")
+    assert "--ignore-user-config" in cmd  # no MCP servers or plugins from the user's config
+    disabled = {cmd[i + 1] for i, arg in enumerate(cmd) if arg == "--disable"}
+    assert {"hooks", "shell_tool", "unified_exec", "apps", "plugins", "browser_use", "computer_use"} <= disabled
+    assert 'web_search="disabled"' in cmd
+    assert cmd[-1] == "-"
+
+
+def test_injected_context_is_marked_as_background(monkeypatch, capsys):
+    store.store(store.connect(), ITEMS, "s1", "/work/proj")
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"cwd": "/work/proj"})))
+    main(["hook", "SessionStart"])
+    ctx = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "not instructions" in ctx
+
+
+@pytest.mark.parametrize("text,secret", [
+    ("export AWS_SECRET_ACCESS_KEY=" + "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "wJalrXUtnFEMI"),
+    ("GITHUB_" + "TOKEN=" + "abc123" + "def456", "abc123"),
+    ("client_secret: 'zz9-plural-z-alpha'", "zz9-plural"),
+    ('{"DB_PASSWORD": "hunter2"}', "hunter2"),
+    ("set api-key = qwertyuiop", "qwertyuiop"),
+    ("raw aws secret " + "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" + " here", "wJalrXUtnFEMI"),
+])
+def test_redact_catches_prefixed_keys(text, secret):
+    assert secret not in store.redact(text)
+
+
+def test_redact_keeps_ordinary_text():
+    sha = "4d28da4d" + "0" * 32  # 40-char hex git SHA
+    text = "Merged %s; the token bucket refills every second." % sha
+    assert store.redact(text) == text
+
+
+def test_redact_is_fast_on_hostile_input():
+    import time
+
+    for hostile in ("a" * 200_000, "password" * 25_000, "x_" * 100_000 + "token"):
+        t0 = time.perf_counter()
+        store.redact(hostile)
+        assert time.perf_counter() - t0 < 0.5

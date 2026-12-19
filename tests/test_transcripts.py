@@ -1,8 +1,8 @@
 import json
 
-from agent_recall.transcripts import CLAUDE, CODEX, condense, detect_agent, find_transcripts, session_info
-
 from conftest import claude_transcript, codex_transcript, write_jsonl
+
+from agent_memo.transcripts import CLAUDE, CODEX, condense, detect_agent, find_transcripts, session_info
 
 
 def test_detect_agent_by_content(tmp_path):
@@ -86,7 +86,7 @@ def test_find_transcripts(tmp_path):
 
 
 def test_tail_jump_skips_only_the_partial_line(tmp_path, monkeypatch):
-    from agent_recall import transcripts
+    from agent_memo import transcripts
 
     path = write_jsonl(tmp_path / "rollout-x.jsonl", codex_transcript())
     size = path.stat().st_size

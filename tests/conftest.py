@@ -7,12 +7,12 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def recall_home(tmp_path, monkeypatch):
+def memo_home(tmp_path, monkeypatch):
     """Every test gets its own empty memory directory."""
-    home = tmp_path / "recall-home"
-    monkeypatch.setenv("RECALL_HOME", str(home))
-    monkeypatch.delenv("RECALL_NESTED", raising=False)
-    monkeypatch.delenv("RECALL_EXTRACTOR", raising=False)
+    home = tmp_path / "memo-home"
+    monkeypatch.setenv("MEMO_HOME", str(home))
+    monkeypatch.delenv("MEMO_NESTED", raising=False)
+    monkeypatch.delenv("MEMO_EXTRACTOR", raising=False)
     return home
 
 
@@ -24,7 +24,7 @@ def write_jsonl(path, records, trailing_newline=True):
 
 ITEMS = [
     {"type": "decision", "title": "Use SQLite FTS5 for memory search",
-     "body": "Chosen because it needs no service and ships with Python.", "tags": ["recall"]},
+     "body": "Chosen because it needs no service and ships with Python.", "tags": ["memo"]},
     {"type": "gotcha", "title": "uv sync rewrites the lockfile",
      "body": "Run with --frozen so the lockfile stays untouched.", "tags": ["uv"]},
 ]
@@ -53,7 +53,7 @@ def fake_agents(tmp_path, monkeypatch):
         path = tmp_path / ("fake-" + agent)
         path.write_text(script.format(py=sys.executable, calls=str(calls), agent=agent, reply=reply))
         path.chmod(path.stat().st_mode | stat.S_IEXEC)
-        monkeypatch.setenv("RECALL_%s_BIN" % agent.upper(), str(path))
+        monkeypatch.setenv("MEMO_%s_BIN" % agent.upper(), str(path))
     return calls
 
 

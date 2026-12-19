@@ -3,13 +3,13 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-recall"
-version = "0.1.0"
+name = "agent-memo"
+version = "0.1.1"
 description = "Local, self-hosted session memory for AI coding agents (Codex and Claude Code). SQLite + FTS5, no services, no API keys."
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Arshad Mohammad" }]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = []
 keywords = ["codex", "claude-code", "ai-agents", "memory", "sqlite", "fts5", "hooks"]
 classifiers = [
@@ -19,10 +19,10 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Arshadk07/agent-recall"
+Repository = "https://github.com/Arshadk07/agent-memo"
 
 [project.scripts]
-recall = "agent_recall.cli:main"
+memo = "agent_memo.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
@@ -31,7 +31,18 @@ dev = ["pytest>=7"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-agent_recall = ["prompts/*.md"]
+agent_memo = ["prompts/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "BLE"]
+ignore = ["UP031"]  # %-formatting is used deliberately for log and CLI lines
+
+[tool.ruff.lint.per-file-ignores]
+"src/agent_memo/cli.py" = ["BLE001"]  # hooks and captures must never crash the agent

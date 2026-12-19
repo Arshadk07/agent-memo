@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.1 (2026-12-19)
+
+Renamed from `agent-recall` to `agent-memo`, because the PyPI name `agent-recall`
+belongs to another project. The command is now `memo`, environment variables start with
+`MEMO_`, and data lives in `~/.agent-memo`.
+
+Security hardening against prompt injection through transcripts.
+
+- The Codex extractor runs with no tools: it ignores the user's Codex config (no MCP
+  servers or plugins) and disables shell, exec, browser, computer use, apps, web search
+  and hooks.
+- The extraction prompt treats the transcript as data and only accepts preferences that
+  the user stated.
+- Credentials (API keys, GitHub/Slack/AWS tokens and secret keys, JWTs, private keys, and
+  values of keys like `DB_PASSWORD`, `GITHUB_TOKEN` or `client_secret`) are
+  redacted before a note is stored.
+- Injected context is labeled as background notes, not instructions.
+- Requires Python 3.10+ (3.9 is end-of-life and no longer available on CI runners).
+- CI now also lints, builds and smoke-tests the installed package, and scans for secrets.
+
 ## 0.1.0 (2026-12-19)
 
 First public release.
@@ -8,5 +28,5 @@ First public release.
 - Codex support: reads Codex rollout transcripts and extracts with `codex exec`.
 - Claude Code support: reads Claude Code transcripts and extracts with `claude -p`.
 - SQLite + FTS5 store with typed notes, AND-then-OR search and retrieval logging.
-- `recall setup <agent>` prints hook configuration; `recall backfill` captures past sessions.
+- `memo setup <agent>` prints hook configuration; `memo backfill` captures past sessions.
 - Fix: incremental captures no longer skip the first new line after a saved offset.

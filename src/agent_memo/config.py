@@ -24,11 +24,11 @@ CONFIG = {
 
 def home() -> Path:
     """Where the database, logs and optional prompt override live."""
-    return Path(os.environ.get("RECALL_HOME") or Path.home() / ".agent-recall")
+    return Path(os.environ.get("MEMO_HOME") or Path.home() / ".agent-memo")
 
 
 def db_path() -> Path:
-    return home() / "recall.db"
+    return home() / "memo.db"
 
 
 def state_dir() -> Path:
@@ -54,7 +54,7 @@ def claude_projects_dir() -> Path:
 
 def agent_bin(agent: str) -> str:
     """Resolve the CLI used for extraction: env override, then PATH, then a common install path."""
-    env_key = "RECALL_%s_BIN" % agent.upper()
+    env_key = "MEMO_%s_BIN" % agent.upper()
     if os.environ.get(env_key):
         return os.environ[env_key]
     found = shutil.which(agent)
@@ -65,7 +65,7 @@ def agent_bin(agent: str) -> str:
 
 def extractor_model(agent: str):
     """Model passed to the extractor CLI. `None` means the CLI's own default."""
-    env = os.environ.get("RECALL_%s_MODEL" % agent.upper())
+    env = os.environ.get("MEMO_%s_MODEL" % agent.upper())
     if env:
         return env
     return "haiku" if agent == "claude" else None

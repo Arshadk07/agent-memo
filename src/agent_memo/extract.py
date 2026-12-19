@@ -1,7 +1,7 @@
 """Turn a condensed transcript into observations by asking an agent CLI you already use.
 
 No API keys are needed: extraction runs `claude -p` or `codex exec` non-interactively
-with hooks disabled (so it cannot recurse into recall) and no tools.
+with hooks disabled (so it cannot recurse into memo) and no tools.
 """
 import datetime as dt
 import json
@@ -40,7 +40,7 @@ def parse_items(raw: str):
 
 def _env():
     env = dict(os.environ)
-    env["RECALL_NESTED"] = "1"   # our own hooks ignore the nested run
+    env["MEMO_NESTED"] = "1"   # our own hooks ignore the nested run
     env.pop("CLAUDECODE", None)  # allow a nested `claude -p`
     return env
 
@@ -58,16 +58,31 @@ def _run_claude(prompt):
     return res.stdout
 
 
+# Transcripts can contain text an attacker controls (web pages, issue comments, tool
+# output), so the extractor gets no way to act on it: no shell, no MCP servers or
+# plugins from the user's config, no browser, no web search.
+CODEX_DISABLED_FEATURES = ("hooks", "shell_tool", "unified_exec", "apps", "plugins", "browser_use",
+                           "browser_use_external", "in_app_browser", "computer_use",
+                           "image_generation", "multi_agent", "goals")
+
+
+def codex_command(tmp, last):
+    cmd = [config.agent_bin(CODEX), "exec", "--skip-git-repo-check", "--ephemeral",
+           "--ignore-user-config", "--sandbox", "read-only", "--color", "never"]
+    for feature in CODEX_DISABLED_FEATURES:
+        cmd += ["--disable", feature]
+    cmd += ["-c", 'web_search="disabled"', "-c", 'model_reasoning_effort="low"',
+            "-C", str(tmp), "-o", str(last)]
+    model = config.extractor_model(CODEX)
+    if model:
+        cmd += ["-m", model]
+    return cmd + ["-"]  # read the prompt from stdin
+
+
 def _run_codex(prompt):
     with tempfile.TemporaryDirectory() as tmp:
         last = Path(tmp) / "last_message.txt"
-        cmd = [config.agent_bin(CODEX), "exec", "--skip-git-repo-check", "--ephemeral",
-               "--sandbox", "read-only", "--disable", "hooks", "--color", "never",
-               "-c", 'model_reasoning_effort="low"', "-C", tmp, "-o", str(last)]
-        model = config.extractor_model(CODEX)
-        if model:
-            cmd += ["-m", model]
-        cmd.append("-")  # read the prompt from stdin
+        cmd = codex_command(tmp, last)
         res = subprocess.run(cmd, input=SYSTEM + "\n\n" + prompt, capture_output=True, text=True,
                              env=_env(), timeout=config.CONFIG["extract_timeout"])
         if res.returncode != 0:
@@ -76,8 +91,8 @@ def _run_codex(prompt):
 
 
 def choose_backend(agent: str) -> str:
-    """`RECALL_EXTRACTOR=claude|codex` forces a backend; otherwise use the agent that wrote the session."""
-    forced = os.environ.get("RECALL_EXTRACTOR", "auto").lower()
+    """`MEMO_EXTRACTOR=claude|codex` forces a backend; otherwise use the agent that wrote the session."""
+    forced = os.environ.get("MEMO_EXTRACTOR", "auto").lower()
     return forced if forced in (CLAUDE, CODEX) else agent
 
 

@@ -2,6 +2,7 @@
 import datetime as dt
 import hashlib
 import os
+import re
 import sqlite3
 
 from . import config
@@ -73,6 +74,40 @@ def connect() -> sqlite3.Connection:
     return con
 
 
+SECRET_PATTERNS = [
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)"),
+    re.compile(r"\b(sk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,})"),            # OpenAI / Anthropic keys
+    re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
+    re.compile(r"\b((?:AKIA|ASIA)[A-Z0-9]{16})\b"),                     # AWS access key ids
+    re.compile(r"\b(xox[abposr]-[A-Za-z0-9-]{10,})"),                   # Slack tokens
+    re.compile(r"\b(AIza[0-9A-Za-z_-]{35})"),                           # Google API keys
+    re.compile(r"\b(eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})"),  # JWTs
+    # AWS secret access keys: 40 base64 chars with both cases, so 40-char hex git SHAs are left alone.
+    re.compile(r"(?<![A-Za-z0-9/+])((?=[A-Za-z0-9/+]*[A-Z])(?=[A-Za-z0-9/+]*[a-z])[A-Za-z0-9/+]{40})(?![A-Za-z0-9/+=])"),
+    # key = value, where the key may be part of a longer name (DB_PASSWORD, GITHUB_TOKEN, client_secret).
+    re.compile(r"(?i)([A-Za-z0-9_.-]{0,40}(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?key|token|credential)"
+               r"[A-Za-z0-9_.-]{0,40}[\"']?\s{0,5}[:=]\s{0,5})(['\"]?)([^\s'\",;]{1,500})\2?"),
+]
+
+
+REDACT_INPUT_CAP = 4_000  # notes are cut to 700 chars anyway; this bounds regex work on model output
+
+
+def redact(text: str) -> str:
+    """Mask credentials the extractor should never have copied into a note.
+
+    The input is capped first (with room to spare, so a secret near the cut is still whole)
+    so that hostile or runaway model output cannot make the patterns slow.
+    """
+    text = text[:REDACT_INPUT_CAP]
+    for pat in SECRET_PATTERNS:
+        if pat.groups >= 3:  # key = value: keep the key, mask the value
+            text = pat.sub(lambda m: m.group(1) + m.group(2) + "[REDACTED]" + m.group(2), text)
+        else:
+            text = pat.sub("[REDACTED]", text)
+    return text
+
+
 def obs_hash(project: str, title: str) -> str:
     return hashlib.sha1(("%s|%s" % (project, title.lower().strip())).encode()).hexdigest()
 
@@ -83,8 +118,8 @@ def store(con, items, session_id, project, agent="", source="auto") -> int:
     for o in items:
         if not isinstance(o, dict):
             continue
-        title = trunc(str(o.get("title", "")), 140)
-        body = trunc(str(o.get("body", "")), 700)
+        title = trunc(redact(str(o.get("title", ""))), 140)
+        body = trunc(redact(str(o.get("body", ""))), 700)
         if not title or not body:
             continue
         typ = str(o.get("type", "fact")).lower().strip()

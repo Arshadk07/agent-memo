@@ -11,7 +11,7 @@ def now_iso() -> str:
 
 def log(msg: str) -> None:
     config.logs_dir().mkdir(parents=True, exist_ok=True)
-    with open(config.logs_dir() / "recall.log", "a") as f:
+    with open(config.logs_dir() / "memo.log", "a") as f:
         f.write("%s %s\n" % (now_iso(), msg))
 
 
