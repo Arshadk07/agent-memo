@@ -49,6 +49,7 @@ INJECTED_ANY = re.compile(r"</?(system-reminder|pasted_content|bash-input|bash-s
 
 
 ANY_OPEN = re.compile(r"<([A-Za-z][\w:-]*)\b[^>]*>")
+ANY_CLOSE = re.compile(r"</([A-Za-z][\w:-]*)\b[^>]*>")
 
 
 def _injected_blocks(text):
@@ -57,17 +58,22 @@ def _injected_blocks(text):
     block runs to the LAST closing tag of its kind, or for a known tag to the end of the message
     if it is never closed, so a closing tag planted inside can't end the block early and pass
     what follows off as typed by the user."""
+    # One pass to find where each tag name last closes, so a message full of unclosed tags
+    # ("<x><x><x>…") costs linear time, not a scan of the rest of the text per tag.
+    last_close = {c.group(1): c.end() for c in ANY_CLOSE.finditer(text)}
     out, pos = [], 0
     while True:
         m = ANY_OPEN.search(text, pos)
         if not m:
             return out
         known = INJECTED_OPEN.match(text, m.start())
-        closes = list(re.finditer(r"</%s\b[^>]*>" % re.escape(m.group(1)), text[m.end():]))
-        if not known and not closes:  # "a < b", "List<T>": not a block
+        close = last_close.get(m.group(1), -1)
+        if close <= m.end():
+            close = -1
+        if not known and close == -1:  # "a < b", "List<T>": not a block
             pos = m.end()
             continue
-        end = m.end() + closes[-1].end() if closes else len(text)
+        end = close if close != -1 else len(text)
         out.append((m.start(), end, m.group(1)))
         pos = end
 

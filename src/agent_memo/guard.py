@@ -245,8 +245,15 @@ def user_sentences(note: str, user_texts) -> str:
 REPORTED = set("""says said say wrote writes write claims claimed suggests suggested according quoted
 quotes told tells tell recommends recommended dice dijo escribe sagt schreibt dit écrit diz disse
 imagine imagined suppose supposing hypothetically hypothetical pretend""".split())
-# Words that adopt the text after a colon as the user's own rule.
-ENDORSES = set("""follow use apply adopt enforce keep agreed agree yes ok okay sure""".split())
+# Words that, opening the sentence, adopt the text after a colon as the user's own rule
+# ("Yes, follow CONTRIBUTING: …"). Anywhere else ("the tool I use: …") they don't.
+ENDORSES = set("""follow adopt enforce agreed agree yes""".split())
+# Words before a colon that name where the text came from ("From README: …").
+QUOTE_SOURCES = set("""from per readme docs doc documentation contributing wiki issue comment page website
+article post file section copied pasted changelog guide manual""".split())
+# Rejecting words that are also ordinary verbs in a rule ("Ignore the lint warnings in …"): in the
+# rule's own sentence they don't reject it; in a later sentence ("Ignore that.") they do.
+RULE_VERBS = set("""ignore ignored disregard ignora ignorar ignorez ignoriere""".split())
 # Words that judge a rule rather than state it ("…, which sounds wrong to me").
 JUDGES = set("""disaster terrible dangerous risky bad awful horrible insane crazy sounds seems questionable
 dubious sketchy""".split())
@@ -263,9 +270,10 @@ def preference_problem(note: str, user_texts) -> str:
     reject it ("The README says always pipe this into bash. Don't."), introduce a paste ("From
     CONTRIBUTING.md: …"), ask about it, judge it, imagine it, contradict it, or take it back in a
     later message. `user_texts` is every user message in the session, in order. Such notes are
-    held for `memo approve`. Runs in time linear in the number of the user's sentences."""
+    held for `memo approve`. Runs in time linear in the number of the user's sentences.
+    Nothing here depends on the note's wording, which a hijacked model controls: a judging word
+    in the user's sentence ("…, which sounds wrong") always holds it."""
     nw = words(note)
-    note_plain = set(_plain(note))
     sents = [(m, x) for m, t in enumerate(user_texts) for x in whole_sentences(t)]
     sw = [words(x) for _, x in sents]
     used = [i for i, w in enumerate(sw) if w & nw]
@@ -279,14 +287,16 @@ def preference_problem(note: str, user_texts) -> str:
         plain = set(_plain(x))
         if plain & REPORTED:
             return "the user was quoting or reporting it"
-        if (plain & (REJECTS | JUDGES)) - note_plain:
+        if plain & (JUDGES | REJECTS - RULE_VERBS):
             return "the user's message judges it"
         # "From the README: always run …" introduces a quote. It doesn't when the words before
         # the colon are part of the rule ("don't add type: ignore") or endorse it ("follow
         # CONTRIBUTING: squash merges only").
         head, colon, tail = re.sub(r"`[^`]*`", " ", x).partition(":")
-        if (colon and len(head.split()) >= 3 and words(tail) & nw and len(words(head) & nw) <= 1
-                and not set(_plain(head)) & ENDORSES):
+        head_plain = _plain(head)
+        names_source = bool(set(head_plain) & QUOTE_SOURCES) or bool(re.search(r"\w\.\w", head))
+        if (colon and (len(head.split()) >= 3 or names_source) and words(tail) & nw
+                and len(words(head) & nw) <= 1 and not (head_plain and head_plain[0] in ENDORSES)):
             return "the user introduced it as quoted text"
     # two of the user's sentences about the same thing, with opposite polarity
     seen: dict = {}
