@@ -15,6 +15,11 @@ correctness, benchmark-method and first-run review, done twice.
 - **Memory that stays current.** A newer note on the same topic replaces the older one (it
   used to be dropped when the titles matched, so the stale note stayed), and the same note
   seen again is merged. Only an equally or more trusted source can replace a note.
+- **Token budgets.** Memory at session start and per prompt is capped (`MEMO_CONTEXT_TOKENS`,
+  `MEMO_PROMPT_TOKENS`); over budget, tool-output notes are dropped first and the user's words
+  last. `memo usage` reports the tokens memory added.
+- **Windows.** Project matching understands backslash paths, and background captures detach
+  on Windows. A separate Windows workflow runs the tests there.
 - **Recall benchmark** (`bench/recall_eval.py`, in CI): 92% Hit@3 and 0% stale, against 64%
   and 31% for 0.3's keyword search.
 

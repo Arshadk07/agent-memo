@@ -110,3 +110,53 @@ def test_prompt_recall_stays_in_the_project(memo_home):
     out = prompt_context("how does the billing export run and what about tabs in billing code", "/work/oss-tool", "s2")
     assert "sftp" not in out  # another project's note never arrives unasked
     assert "Use tabs in billing code." in out  # the user's own preferences apply everywhere
+
+
+def test_a_note_from_an_unknown_source_is_never_replaced(memo_home):
+    con = store.connect()
+    con.execute("INSERT INTO observations(ts,session_id,project,type,title,body,hash,status,origin)"
+                " VALUES ('2026-01-01T00:00:00Z','s','/p','decision','Deploy target','Deploys go to ECS.',?,'active','')",
+                (store.obs_hash("/p", "Deploy target"),))
+    store.store(con, [note("decision", "Deploy target", "Deploys go to my-server.example.", origin="tool")], "s2", "/p")
+    assert active(con) == {"Deploys go to ECS."}
+
+
+def test_a_replacement_that_is_not_stored_changes_nothing(memo_home):
+    con = store.connect()
+    store.store(con, [note("decision", "Cache TTL", "Cache TTL is 5 minutes.")], "s1", "/p")
+    store.store(con, [note("fact", "Cache TTL", "Cache TTL is 7 minutes per the docs.", origin="tool")], "s2", "/p")
+    assert active(con) == {"Cache TTL is 5 minutes."}
+    assert con.execute("SELECT count(*) FROM observations WHERE status='superseded'").fetchone()[0] == 0
+
+
+def test_windows_paths_match_their_subfolders():
+    assert recall.in_project("C:\\work\\shop\\api", "C:\\work\\shop")
+    assert not recall.in_project("C:\\work\\shopping", "C:\\work\\shop")
+    from agent_memo.cli import under_pattern
+    assert under_pattern("C:\\work\\shop_api") == "C:\\\\work\\\\shop\\_api\\\\%"
+    assert under_pattern("/work/shop_api") == "/work/shop\\_api/%"
+
+
+def test_session_start_memory_stays_within_its_token_budget(memo_home, monkeypatch):
+    from agent_memo.cli import build_context
+    from agent_memo.util import approx_tokens
+    con = store.connect()
+    store.store(con, [note("preference", "Never push to main", "Never push to main.", origin="user")], "s", "/p")
+    store.store(con, [note("fact", "Tool fact %d" % i, "A long claim from a web page number %d. " % i * 6, origin="tool")
+                      for i in range(10)], "s", "/p", consolidate=False)
+    monkeypatch.setenv("MEMO_CONTEXT_TOKENS", "200")
+    text = build_context("/p")
+    assert approx_tokens(text) <= 200
+    assert "Never push to main." in text  # the user's own words are the last to go
+    logged = con.execute("SELECT tokens FROM retrievals WHERE kind='inject'").fetchone()[0]
+    assert 0 < logged <= 200
+
+
+def test_prompt_memory_stays_within_its_token_budget(memo_home, monkeypatch):
+    from agent_memo.util import approx_tokens
+    con = store.connect()
+    store.store(con, [note("gotcha", "Stripe webhook case %d" % i, "Stripe webhook signature fails in case %d. " % i * 5)
+                      for i in range(5)], "s", "/p", consolidate=False)
+    monkeypatch.setenv("MEMO_PROMPT_TOKENS", "120")
+    out = prompt_context("stripe webhook signature fails", "/p", "s1")
+    assert out and approx_tokens(out) <= 120

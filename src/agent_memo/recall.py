@@ -13,6 +13,7 @@ import re
 from datetime import datetime, timezone
 
 from . import guard
+from .util import path_sep
 
 STOP = set("""the a an and or but if then else for to of in on at by with from as is are was were be been
 being it its this that these those i you we they he she my your our their me us them do does did
@@ -61,7 +62,7 @@ def in_project(note_project: str, cwd: str) -> bool:
     home = os.path.realpath(os.path.expanduser("~"))
     if os.path.realpath(cwd) in (home, os.path.realpath(os.sep)):
         return note_project == cwd
-    return note_project == cwd or note_project.startswith(cwd.rstrip("/") + "/")
+    return note_project == cwd or note_project.startswith(cwd.rstrip("/\\") + path_sep(cwd))
 
 
 def rank(con, query: str, cwd: str = "", limit: int = 10, exclude=(), min_score: float = 0.0,
@@ -108,13 +109,16 @@ def consolidate(con, note: dict, project: str) -> tuple:
         return "store", []
     typ, title, body = note["type"], note["title"], note["body"]
     tw, nw = guard.words(title), guard.words(title + " " + body)
-    trust = TRUST.get(note.get("origin", ""), 0)
-    replaces = []
+    # Fail closed: a note from an unknown source (or one stored before sources were recorded)
+    # neither replaces nor is replaced.
+    trust = TRUST.get(note.get("origin", ""))
+    replaces: list = []
     for c in con.execute("SELECT id, title, body, origin FROM observations WHERE project=? AND type=?"
                          " AND status='active' ORDER BY ts DESC LIMIT 300", (project, typ)):
         if _jaccard(nw, guard.words(c["title"] + " " + c["body"])) >= SAME_NOTE:
             return "skip", c["id"]
-        if (typ in REPLACEABLE and trust >= TRUST.get(c["origin"], 0)
+        old = TRUST.get(c["origin"])
+        if (typ in REPLACEABLE and trust is not None and old is not None and trust >= old
                 and _jaccard(tw, guard.words(c["title"])) >= SAME_TOPIC):
             replaces.append(c["id"])
     return "store", replaces

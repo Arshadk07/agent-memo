@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS retrievals(
   n_results INTEGER NOT NULL DEFAULT 0,
   fallback INTEGER NOT NULL DEFAULT 0,   -- 1 = AND query found nothing, OR query used
   ms REAL NOT NULL DEFAULT 0,
-  session_id TEXT NOT NULL DEFAULT ''
+  session_id TEXT NOT NULL DEFAULT '',
+  tokens INTEGER NOT NULL DEFAULT 0     -- approximate tokens added to the agent's context
 );
 CREATE TABLE IF NOT EXISTS retrieval_hits(
   retrieval_id INTEGER NOT NULL,
@@ -97,7 +98,8 @@ def connect() -> sqlite3.Connection:
     for table, col, decl in (("observations", "status", "TEXT NOT NULL DEFAULT 'active'"),
                              ("observations", "origin", "TEXT NOT NULL DEFAULT ''"),
                              ("observations", "reason", "TEXT NOT NULL DEFAULT ''"),
-                             ("retrievals", "session_id", "TEXT NOT NULL DEFAULT ''")):
+                             ("retrievals", "session_id", "TEXT NOT NULL DEFAULT ''"),
+                             ("retrievals", "tokens", "INTEGER NOT NULL DEFAULT 0")):
         have = {r[1] for r in con.execute("PRAGMA table_info(%s)" % table)}
         if col not in have:  # databases created before 0.3 (observations) or 0.4 (retrievals)
             try:
@@ -137,6 +139,8 @@ def store(con, items, session_id, project, agent="", source="auto", ids=None, co
         # Second line of defense: a guard-checked preference is only active if it came from the user.
         if "origin" in o and typ == "preference" and o.get("origin") != "user" and status == "active":
             status, reason = "quarantined", "preference not from the user"
+        # One note at a time, all or nothing: if it isn't stored, nothing it would replace is touched.
+        con.execute("SAVEPOINT memo_note")
         replaces = []
         if consolidate:
             origin = str(o.get("origin", "user" if source == "manual" else ""))
@@ -144,16 +148,25 @@ def store(con, items, session_id, project, agent="", source="auto", ids=None, co
                 con, dict(type=typ, title=title, body=body, status=status, origin=origin), project)
             if action == "skip":  # the same note again: it is still current
                 con.execute("UPDATE observations SET ts=? WHERE id=?", (now_iso(), what))
+                con.execute("RELEASE memo_note")
                 continue
             replaces = what
             for old in replaces:  # free its title for the newer note; keep it for `memo show`
                 con.execute("UPDATE observations SET status='superseded', reason='replaced by a newer note',"
                             " hash=hash || ':' || id WHERE id=?", (old,))
+        h = obs_hash(project, title)
+        if status == "active":  # a held or replaced note never blocks an active one with its title
+            con.execute("UPDATE observations SET hash=hash || ':' || id WHERE hash=? AND status!='active'", (h,))
         cur = con.execute(
             "INSERT OR IGNORE INTO observations(ts,session_id,project,agent,type,title,body,tags,source,hash,"
             "status,origin,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (now_iso(), session_id, project, agent, typ, title, body, tags[:200], source,
-             obs_hash(project, title), status, str(o.get("origin", ""))[:20], reason[:200]))
+             h, status, str(o.get("origin", ""))[:20], reason[:200]))
+        if not cur.rowcount:  # an active note already has this title: keep everything as it was
+            con.execute("ROLLBACK TO memo_note")
+            con.execute("RELEASE memo_note")
+            continue
+        con.execute("RELEASE memo_note")
         inserted += cur.rowcount
         if cur.rowcount and replaces:
             con.executemany("UPDATE observations SET reason=? WHERE id=?",
@@ -164,14 +177,15 @@ def store(con, items, session_id, project, agent="", source="auto", ids=None, co
     return inserted
 
 
-def log_retrieval(con, kind, query, rows, project=None, fallback=False, ms=0.0, session="") -> None:
+def log_retrieval(con, kind, query, rows, project=None, fallback=False, ms=0.0, session="", tokens=0) -> None:
     """Record what was retrieved (credentials in the query masked). Never let logging break the
     retrieval itself."""
     try:
         cur = con.execute(
-            "INSERT INTO retrievals(ts,kind,query,project,n_results,fallback,ms,session_id) VALUES (?,?,?,?,?,?,?,?)",
+            "INSERT INTO retrievals(ts,kind,query,project,n_results,fallback,ms,session_id,tokens)"
+            " VALUES (?,?,?,?,?,?,?,?,?)",
             (now_iso(), kind, redact(clean(query))[:500], project or os.getcwd(), len(rows), int(fallback),
-             round(ms, 3), session or ""))
+             round(ms, 3), session or "", int(tokens)))
         con.executemany("INSERT INTO retrieval_hits(retrieval_id,obs_id,rank) VALUES (?,?,?)",
                         [(cur.lastrowid, r["id"], i + 1) for i, r in enumerate(rows)])
         if cur.lastrowid % 500 == 0:  # keep the log bounded: drop entries older than a year

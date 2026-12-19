@@ -31,6 +31,10 @@ it cites, and tells the next session exactly where each note came from: **what y
   ("deploys moved from Fly.io to ECS"), and the same note seen again is merged, so the
   agent isn't handed what used to be true. Only an equally or more trusted source can
   replace a note: a web page can't overwrite what you said.
+- **Light on tokens.** A session starts with about 450-550 tokens of memory and each request
+  adds about 150, both capped (`MEMO_CONTEXT_TOKENS`, `MEMO_PROMPT_TOKENS`); when over budget,
+  tool-output notes go first and your own words last. The agent gets the three notes that
+  matter instead of rediscovering them, and `memo usage` shows what memory actually cost.
 - **Your words, verbatim.** A note is shown as yours only if it restates sentences you
   typed, and it is then stored as those exact sentences: nothing the model wrote survives
   under your name. Everything else is labelled by its least trusted source, or quarantined
@@ -47,7 +51,7 @@ it cites, and tells the next session exactly where each note came from: **what y
   carries one in pieces, or padded with filler characters, is held.
 - **Safe to install and remove.** Setup backs up your config, validates it, only touches
   its own entries, and `--remove` restores it.
-- **Engineered like infrastructure.** 186 tests on Python 3.10 to 3.14, Linux and macOS;
+- **Engineered like infrastructure.** 191 tests on Python 3.10 to 3.14, Linux and macOS;
   type-checked; coverage-gated (97% on the guard); pinned actions; secret scanning; PyPI
   releases from trusted publishing with signed attestations.
 
@@ -193,6 +197,8 @@ added that way waits for your `memo approve`.
 |---|---|---|
 | `MEMO_HOME` | `~/.agent-memo` | Database, logs, prompt override |
 | `MEMO_RECALL_PER_PROMPT` | `3` | Related notes added to each prompt; `0` turns it off |
+| `MEMO_CONTEXT_TOKENS` | `1500` | Most memory a session starts with (approximate tokens) |
+| `MEMO_PROMPT_TOKENS` | `300` | Most memory added to one prompt |
 | `MEMO_EXTRACTOR` | `auto` | `codex` or `claude` to force one extractor for every session |
 | `MEMO_CODEX_MODEL` | Codex built-in default | Model for `codex exec` extraction (runs with low reasoning effort; your `config.toml` is not read) |
 | `MEMO_CLAUDE_MODEL` | `haiku` | Model for `claude -p` extraction |

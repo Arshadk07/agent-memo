@@ -24,6 +24,8 @@ CONFIG = {
     "inject_global": 6,         # cross-project preferences injected
     "inject_days": 90,
     "recall_per_prompt": 3,     # related notes added to each prompt (0 turns it off)
+    "context_tokens": 1500,     # most memory a session starts with (approximate tokens)
+    "prompt_tokens": 300,       # most memory added to one prompt
     "extract_timeout": 300,
     "max_read_bytes": 40_000_000,  # never load more than this of a transcript per capture
     "lock_stale_secs": 900,

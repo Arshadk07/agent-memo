@@ -20,6 +20,16 @@ def log(msg: str) -> None:
         f.write("%s %s\n" % (now_iso(), redact(str(msg)).replace("\n", " ")))
 
 
+def path_sep(p: str) -> str:
+    """The separator a path uses: a backslash for Windows paths, "/" otherwise."""
+    return "\\" if "\\" in p and "/" not in p else "/"
+
+
+def approx_tokens(text: str) -> int:
+    """Rough token count (about four characters per token for English and code)."""
+    return (len(text) + 3) // 4
+
+
 def short_project(p: str) -> str:
     """Show paths under the home directory as `~/...`."""
     home = Path.home()
