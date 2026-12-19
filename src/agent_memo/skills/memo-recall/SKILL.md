@@ -1,9 +1,9 @@
 ---
-name: recall
+name: memo-recall
 description: Search local session memory (agent-memo). Use when the user asks "what did we decide about…", "did we hit this before", "where did I leave off on…", or when a task touches a project from earlier sessions and past decisions, gotchas or progress would help. Read-only.
 ---
 
-# recall: search session memory
+# memo-recall: search session memory
 
 Observations are captured automatically from earlier sessions and stored locally.
 

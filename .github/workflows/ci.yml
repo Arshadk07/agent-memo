@@ -53,6 +53,7 @@ jobs:
           /tmp/smoke/bin/memo add "Smoke test note" "Installed wheel works." --type fact --cwd /tmp
           /tmp/smoke/bin/memo search smoke | grep -q "Smoke test note"
           /tmp/smoke/bin/python -c "from agent_memo.extract import DEFAULT_PROMPT; assert DEFAULT_PROMPT.exists()"
+          /tmp/smoke/bin/python -c "from agent_memo.install import SKILLS_DIR; assert len(list(SKILLS_DIR.iterdir())) == 2"
 
   secrets:
     runs-on: ubuntu-latest

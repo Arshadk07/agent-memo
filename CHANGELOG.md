@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 (2026-12-19)
+
+- `memo setup <agent> --write` adds the hooks and skills to Codex or Claude Code config:
+  backup first, validated result, atomic write, idempotent, and never touches entries it
+  did not add. `memo setup <agent> --remove` restores the config.
+- Skills ship inside the package and are renamed `memo-recall` and `memo-remember` so they
+  cannot collide with other tools' skills.
+- Published to PyPI as `agent-memo-cli` (Trusted Publishing, no stored tokens). The command is still `memo`.
+
 ## 0.1.1 (2026-12-19)
 
 Renamed from `agent-recall` to `agent-memo`, because the PyPI name `agent-recall`

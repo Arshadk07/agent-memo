@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-memo"
-version = "0.1.1"
+name = "agent-memo-cli"
+version = "0.2.0"
 description = "Local, self-hosted session memory for AI coding agents (Codex and Claude Code). SQLite + FTS5, no services, no API keys."
 readme = "README.md"
 license = "MIT"
@@ -31,7 +31,7 @@ dev = ["pytest>=7"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-agent_memo = ["prompts/*.md"]
+agent_memo = ["prompts/*.md", "skills/*/SKILL.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

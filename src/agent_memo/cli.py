@@ -20,12 +20,12 @@ import subprocess
 import sys
 import time
 
-from . import __version__, config, store
+from . import __version__, config, install, store
 from .extract import extract
 from .transcripts import AGENTS, CODEX, condense, detect_agent, find_transcripts, session_info
 from .util import log, now_iso, short_project, trunc
 
-HOOK_EVENTS = ("SessionStart", "Stop", "PreCompact", "SessionEnd")
+HOOK_EVENTS = install.HOOK_EVENTS
 
 # ------------------------------------------------------------------------- capture
 
@@ -380,25 +380,26 @@ def cmd_export(a):
     return 0
 
 
-def hook_command(event, agent):
-    return '"%s" -m agent_memo hook %s --agent %s' % (sys.executable, event, agent)
-
-
 def cmd_setup(a):
-    """Print the hook configuration for an agent. Nothing is written for you."""
+    """Print the hook configuration for an agent, or with --write/--remove change it safely."""
+    if a.write or a.remove:
+        try:
+            for line in install.setup(a.agent, remove=a.remove):
+                print(line)
+        except install.SetupError as e:
+            print("memo setup: %s" % e, file=sys.stderr)
+            return 1
+        return 0
     if a.agent == CODEX:
-        print("# Add to %s/config.toml (Codex hooks are enabled by default):\n" % short_project(str(config.codex_home())))
-        for ev in HOOK_EVENTS:
-            print("[[hooks.%s]]\n[[hooks.%s.hooks]]\ntype = \"command\"\ncommand = '%s'\ntimeout = 10\n"
-                  % (ev, ev, hook_command(ev, CODEX)))
-        print("# Optional: copy integrations/codex/skills/* to %s/skills/ for $memo and $remember."
+        print("# Add to %s/config.toml, or run `memo setup codex --write` to do it with a backup:\n"
               % short_project(str(config.codex_home())))
+        print(install.codex_block())
+        print("# Codex asks you to review new hooks; approve them the next time you start it.")
     else:
-        hooks = {ev: [{"hooks": [{"type": "command", "command": hook_command(ev, "claude"), "timeout": 10}]}]
-                 for ev in HOOK_EVENTS}
-        print("// Merge into ~/.claude/settings.json:")
+        hooks = {ev: [{"hooks": [{"type": "command", "command": install.hook_command(ev, "claude"), "timeout": 10}]}]
+                 for ev in install.HOOK_EVENTS}
+        print("// Merge into ~/.claude/settings.json, or run `memo setup claude --write` to do it with a backup:")
         print(json.dumps({"hooks": hooks}, indent=2))
-        print("// Optional: copy integrations/claude-code/skills/* to ~/.claude/skills/ for /memo and /remember.")
     return 0
 
 
@@ -470,8 +471,11 @@ def build_parser():
     bf.add_argument("--min-kb", type=int, default=40)
     bf.add_argument("--run", action="store_true")
     bf.set_defaults(fn=cmd_backfill)
-    st = sp.add_parser("setup", help="print hook configuration for an agent")
+    st = sp.add_parser("setup", help="show, add or remove hook configuration for an agent")
     st.add_argument("agent", choices=AGENTS)
+    mode = st.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="add hooks and skills to the agent's config (with a backup)")
+    mode.add_argument("--remove", action="store_true", help="remove agent-memo's hooks and skills from the agent's config")
     st.set_defaults(fn=cmd_setup)
     sp.add_parser("reindex").set_defaults(fn=cmd_reindex)
     sp.add_parser("export").set_defaults(fn=cmd_export)

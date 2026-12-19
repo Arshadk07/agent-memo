@@ -26,30 +26,32 @@ ones back when a new session starts in the same project.
 ## Install
 
 ```bash
-uv tool install git+https://github.com/Arshadk07/agent-memo
-# or: pipx install git+https://github.com/Arshadk07/agent-memo
+pipx install agent-memo-cli
+# or: uv tool install agent-memo-cli
 ```
 
 Requires Python 3.10+ with SQLite FTS5 (standard on macOS and most Linux builds).
 
 ## Connect your agent
 
-`memo setup <agent>` prints the exact hook configuration. It never edits your config.
-
-**Codex** (hooks are on by default in current Codex CLI):
-
 ```bash
-memo setup codex   # paste the output into ~/.codex/config.toml
+memo setup codex --write     # Codex: adds 4 hooks to ~/.codex/config.toml + 2 skills
+memo setup claude --write    # Claude Code: adds 4 hooks to ~/.claude/settings.json + 2 skills
 ```
 
-**Claude Code:**
+`--write` is careful with your config:
 
-```bash
-memo setup claude  # merge the output into ~/.claude/settings.json
-```
+- it saves a backup next to the file first (`config.toml.bak-agent-memo-<time>`),
+- it checks that the result is still valid TOML/JSON and changes nothing if it isn't,
+- it only adds its own entries, and running it again changes nothing,
+- `memo setup <agent> --remove` takes them out again, leaving your config as it was.
 
-Optionally copy the skills in `integrations/<agent>/skills/` into your agent's skills
-folder, so the agent can search memory (`memo`) and save notes (`remember`) on request.
+Codex reviews new hooks before running them: approve the four agent-memo hooks the next
+time you start it. Prefer to edit by hand? `memo setup codex` (without `--write`) only
+prints the configuration.
+
+The skills let your agent use the memory on request: **memo-recall** searches past notes,
+**memo-remember** saves a note you ask it to keep.
 
 To capture sessions you already have:
 

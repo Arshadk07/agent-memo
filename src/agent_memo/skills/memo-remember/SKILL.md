@@ -1,9 +1,9 @@
 ---
-name: remember
+name: memo-remember
 description: Save a note to local session memory (agent-memo). Use when the user says "remember this", "note that…", "save this for next time", or states a durable preference or fact they will want in future sessions.
 ---
 
-# remember: save a note
+# memo-remember: save a note
 
 Pick the type that fits: `decision` (a choice and why), `preference` (how the user wants
 the agent to work), `gotcha` (a problem and its fix), `fact` (ids, URLs, paths, owners),
